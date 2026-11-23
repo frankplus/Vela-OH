@@ -671,6 +671,54 @@
     {
       "name": "steps_summary_fmt",
       "value": "%1$s · %2$s"
+    },
+    {
+      "name": "saved_home",
+      "value": "Home"
+    },
+    {
+      "name": "saved_work",
+      "value": "Work"
+    },
+    {
+      "name": "saved_set_home",
+      "value": "Set home address"
+    },
+    {
+      "name": "saved_set_work",
+      "value": "Set work address"
+    },
+    {
+      "name": "saved_change",
+      "value": "Change"
+    },
+    {
+      "name": "saved_remove",
+      "value": "Remove"
+    },
+    {
+      "name": "saved_remove_history",
+      "value": "Remove from history"
+    },
+    {
+      "name": "saved_section_saved",
+      "value": "Saved places"
+    },
+    {
+      "name": "saved_section_recent",
+      "value": "Recent"
+    },
+    {
+      "name": "saved_none",
+      "value": "No saved places yet"
+    },
+    {
+      "name": "saved_more",
+      "value": "More options"
+    },
+    {
+      "name": "saved_failed",
+      "value": "Couldn't update. Try again."
     }
   ]
 }
