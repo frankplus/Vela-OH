@@ -87,6 +87,31 @@
     {
       "name": "permission_reason_location",
       "value": "Shows your exact position on the map and starts directions from there."
-    }
+    },
+    { "name": "directions_back_label", "value": "Back" },
+    { "name": "directions_swap_label", "value": "Swap start and destination" },
+    { "name": "directions_close_label", "value": "Close directions" },
+    { "name": "directions_options_label", "value": "Route options" },
+    { "name": "directions_share_label", "value": "Share" },
+    { "name": "directions_your_location", "value": "Your location" },
+    { "name": "directions_choose_start", "value": "Choose start" },
+    { "name": "directions_choose_start_panel", "value": "Choose a starting point" },
+    { "name": "directions_drive", "value": "Drive" },
+    { "name": "directions_walk", "value": "Walk" },
+    { "name": "directions_bike", "value": "Bike" },
+    { "name": "directions_loading", "value": "Finding the best route…" },
+    { "name": "directions_error", "value": "No route found" },
+    { "name": "directions_retry", "value": "Retry" },
+    { "name": "directions_steps", "value": "Steps" },
+    { "name": "directions_via", "value": "via %s" },
+    { "name": "directions_summary", "value": "%1$s (%2$s)" },
+    { "name": "directions_dash", "value": "–" },
+    { "name": "directions_avoid_tolls", "value": "Avoid tolls" },
+    { "name": "directions_avoid_highways", "value": "Avoid highways" },
+    { "name": "directions_avoid_ferries", "value": "Avoid ferries" },
+    { "name": "directions_done", "value": "Done" },
+    { "name": "directions_option_failed", "value": "Couldn't save the option" },
+    { "name": "directions_link_copied", "value": "Link copied" },
+    { "name": "directions_destination", "value": "Destination" }
   ]
 }
