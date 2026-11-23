@@ -719,6 +719,42 @@
     {
       "name": "saved_failed",
       "value": "Couldn't update. Try again."
+    },
+    {
+      "name": "layers_map_type",
+      "value": "Map type"
+    },
+    {
+      "name": "layers_map_details",
+      "value": "Map details"
+    },
+    {
+      "name": "layers_3d_buildings",
+      "value": "3D buildings"
+    },
+    {
+      "name": "layers_save_failed",
+      "value": "Couldn't save the choice"
+    },
+    {
+      "name": "look_vela",
+      "value": "Vela"
+    },
+    {
+      "name": "look_bright",
+      "value": "Bright"
+    },
+    {
+      "name": "look_positron",
+      "value": "Positron"
+    },
+    {
+      "name": "look_fiord",
+      "value": "Fiord"
+    },
+    {
+      "name": "look_black",
+      "value": "Black"
     }
   ]
 }

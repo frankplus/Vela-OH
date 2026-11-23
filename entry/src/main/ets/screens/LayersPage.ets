@@ -1,31 +1,141 @@
-// Screen "Layers": A panel over the map (dialog-mode, transparent outside it), white with rounded top corners: the header Layers with a close button (id layers_close, accessibility text Close); Map type: five tiles in a row, each a rounded swatch of the look's land, road and water colours with its name under it (look_vela Vela, look_bright Bright, look_positron Positron, look_fiord Fiord, look_black Black), the chosen one ringed in teal; Map details: a tile 3D buildings (id buildings_3d_tile) ringed when on. A choice applies at once (VelaMap.setLook / set3dBuildings) and is kept (SettingsStore.setMapLook / setBuildings3d).
-// Keep the root id 'page_Layers', the pathStack consumer and this frame (Stack > Column > AppBar, then
-// the content): the factory's walker and the navigation host rely on them. A floating button and the kit's
-// overlay parts (ConfirmDialog, ContentDialog, BottomSheet, NavDrawer) go last in the Stack.
-// Push other screens with this.pathStack.pushPathByName(<name>, <string param>).
-import { AppColors } from '../theme/Theme';
-import { AppBar } from '../kit/Kit';
+import { AppColors, Radius, Space, Type } from '../theme/Theme';
+import { IconButton, Icons } from '../kit/Kit';
+import { LookTile } from '../components/layers/LookTile';
+import { VelaMap } from '../map/VelaMap';
+import { MapLook } from '../map/MapStyle';
+import { SettingsStore } from '../model/SettingsStore';
+import { ConfigurationConstant } from '@kit.AbilityKit';
+import type { common } from '@kit.AbilityKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 
 @ComponentV2
 export struct LayersPage {
   @Consumer('pathStack') pathStack: NavPathStack = new NavPathStack();
+  @Local look: string = 'vela';
+  @Local buildings: boolean = true;
+
+  aboutToAppear(): void {
+    this.reload();
+  }
+
+  reload(): void {
+    const s = SettingsStore.getInstance().get();
+    this.look = s.mapLook;
+    this.buildings = s.buildings3d;
+  }
+
+  systemDark(): boolean {
+    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    return ctx.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+  }
+
+  async pickLook(look: MapLook): Promise<void> {
+    const store = SettingsStore.getInstance();
+    this.look = look;
+    VelaMap.shared().setLook(look, store.isDark(this.systemDark()));
+    try {
+      await store.setMapLook(look);
+    } catch (e) {
+      hilog.error(0x0001, 'Layers', 'save look failed: %{public}s', JSON.stringify(e));
+      this.getUIContext().getPromptAction().showToast({ message: $r('app.string.layers_save_failed') });
+      this.reload();
+    }
+  }
+
+  async toggleBuildings(): Promise<void> {
+    const store = SettingsStore.getInstance();
+    const next = !this.buildings;
+    this.buildings = next;
+    VelaMap.shared().set3dBuildings(next);
+    try {
+      await store.setBuildings3d(next);
+    } catch (e) {
+      hilog.error(0x0001, 'Layers', 'save buildings failed: %{public}s', JSON.stringify(e));
+      this.getUIContext().getPromptAction().showToast({ message: $r('app.string.layers_save_failed') });
+      this.reload();
+    }
+  }
 
   build() {
     NavDestination() {
-      Stack({ alignContent: Alignment.BottomEnd }) {
+      Stack({ alignContent: Alignment.Bottom }) {
         Column() {
-          AppBar({ title: $r('app.string.title_Layers'), onBack: () => { this.pathStack.pop(); } })
-          // TODO(factory): implement Layers
-          Text('TODO(factory): implement Layers')
+          Row() {
+            Text($r('app.string.title_Layers'))
+              .fontSize(Type.title)
+              .fontColor(AppColors.textPrimary)
+              .layoutWeight(1)
+            IconButton({
+              symbol: Icons.close,
+              label: $r('app.string.kit_close'),
+              eid: 'layers_close',
+              onTap: () => { this.pathStack.pop(); }
+            })
+          }
+          .width('100%')
+          .constraintSize({ minHeight: 48 })
+
+          Text($r('app.string.layers_map_type'))
+            .fontSize(Type.secondary)
+            .fontColor(AppColors.textSecondary)
+            .margin({ top: Space.s, bottom: Space.s })
+          Row() {
+            LookTile({ eid: 'look_vela', label: $r('app.string.look_vela'), chosen: this.look === 'vela',
+              land: $r('app.color.layers_vela_land'), road: $r('app.color.layers_vela_road'),
+              water: $r('app.color.layers_vela_water'), onPick: () => { this.pickLook('vela'); } })
+            LookTile({ eid: 'look_bright', label: $r('app.string.look_bright'), chosen: this.look === 'bright',
+              land: $r('app.color.layers_bright_land'), road: $r('app.color.layers_bright_road'),
+              water: $r('app.color.layers_bright_water'), onPick: () => { this.pickLook('bright'); } })
+            LookTile({ eid: 'look_positron', label: $r('app.string.look_positron'), chosen: this.look === 'positron',
+              land: $r('app.color.layers_positron_land'), road: $r('app.color.layers_positron_road'),
+              water: $r('app.color.layers_positron_water'), onPick: () => { this.pickLook('positron'); } })
+            LookTile({ eid: 'look_fiord', label: $r('app.string.look_fiord'), chosen: this.look === 'fiord',
+              land: $r('app.color.layers_fiord_land'), road: $r('app.color.layers_fiord_road'),
+              water: $r('app.color.layers_fiord_water'), onPick: () => { this.pickLook('fiord'); } })
+            LookTile({ eid: 'look_black', label: $r('app.string.look_black'), chosen: this.look === 'black',
+              land: $r('app.color.layers_black_land'), road: $r('app.color.layers_black_road'),
+              water: $r('app.color.layers_black_water'), onPick: () => { this.pickLook('black'); } })
+          }
+          .width('100%')
+          .justifyContent(FlexAlign.SpaceBetween)
+
+          Text($r('app.string.layers_map_details'))
+            .fontSize(Type.secondary)
+            .fontColor(AppColors.textSecondary)
+            .margin({ top: Space.l, bottom: Space.s })
+          Row() {
+            Column({ space: Space.xs }) {
+              SymbolGlyph(Icons.gridView)
+                .fontSize(Space.xl)
+                .fontColor([this.buildings ? AppColors.brand : AppColors.iconSecondary])
+              Text($r('app.string.layers_3d_buildings'))
+                .fontSize(Type.caption)
+                .fontColor(this.buildings ? AppColors.brand : AppColors.textPrimary)
+            }
+            .padding(Space.m)
+            .borderWidth(Space.xs / 2)
+            .borderColor(this.buildings ? AppColors.brand : Color.Transparent)
+            .borderRadius(Radius.l)
+            .backgroundColor(AppColors.field)
+            .id('buildings_3d_tile')
+            .onClick(() => { this.toggleBuildings(); })
+          }
+          .width('100%')
         }
         .width('100%')
-        .height('100%')
+        .padding({ left: Space.l, right: Space.l, top: Space.s, bottom: Space.xl })
+        .backgroundColor(AppColors.surface)
+        .borderRadius({ topLeft: Radius.l, topRight: Radius.l })
+        .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(AppColors.background)
+      .hitTestBehavior(HitTestMode.Transparent)
     }
     .hideTitleBar(true)
+    .mode(NavDestinationMode.DIALOG)
+    .hitTestBehavior(HitTestMode.Transparent)
+    .onShown(() => { this.reload(); })
     .id('page_Layers')
   }
 }
