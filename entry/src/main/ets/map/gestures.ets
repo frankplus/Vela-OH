@@ -7,6 +7,7 @@
 // map's logical pixels.
 
 import { CameraDelta, GestureMomentum, GesturePhase, MapHandle, ScreenPoint } from '@maplibre/native-ffi';
+import { rotationTurn } from './MapLogic';
 
 // How far back a pinch or rotation's speed at release looks. ArkUI reports the
 // speed of a pan, but not of a pinch or rotation.
@@ -62,8 +63,13 @@ export class MapGestures {
   private bearingRate = new Rate();
   private center: ScreenPoint | undefined = undefined;
 
-  constructor(map: () => MapHandle | undefined) {
+  private readonly rotateOn: () => boolean;
+  private readonly userMoved: () => void;
+
+  constructor(map: () => MapHandle | undefined, rotateOn: () => boolean = () => true, userMoved: () => void = () => {}) {
     this.map = map;
+    this.rotateOn = rotateOn;
+    this.userMoved = userMoved;
   }
 
   // The first finger down begins the gesture, which stops any glide. The last
@@ -95,6 +101,7 @@ export class MapGestures {
   }
 
   pan(event: GestureEvent): void {
+    this.userMoved();
     this.apply({
       offset: { x: event.offsetX - this.offset.x, y: event.offsetY - this.offset.y },
       gesturePhase: GesturePhase.update,
@@ -114,6 +121,7 @@ export class MapGestures {
   }
 
   pinch(event: GestureEvent): void {
+    this.userMoved();
     this.center = { x: event.pinchCenterX, y: event.pinchCenterY };
     this.zoom += Math.log2(event.scale / this.scale);
     this.zoomRate.add(event.timestamp / 1e6, this.zoom);
@@ -129,14 +137,19 @@ export class MapGestures {
   // The content turns with the fingers, so the bearing turns the other way.
   rotate(event: GestureEvent): void {
     this.center = centroid(event);
-    const turn = -wrapDegrees(event.angle - this.angle);
+    const turn = rotationTurn(this.rotateOn(), event.angle, this.angle);
+    this.angle = event.angle;
+    if (turn === 0) {
+      return;
+    }
+    this.userMoved();
     this.bearing += turn;
     this.bearingRate.add(event.timestamp / 1e6, this.bearing);
     this.apply({ bearing: turn, anchor: this.center, gesturePhase: GesturePhase.update });
-    this.angle = event.angle;
   }
 
   doubleTap(event: GestureEvent): void {
+    this.userMoved();
     const finger = event.fingerList[0];
     this.apply({ scale: 2, anchor: { x: finger.localX, y: finger.localY }, animation: { durationMs: 300 } });
   }
@@ -200,7 +213,3 @@ function centroid(event: GestureEvent): ScreenPoint {
   return { x: x / event.fingerList.length, y: y / event.fingerList.length };
 }
 
-// An angle in degrees, wrapped to [-180, 180).
-function wrapDegrees(degrees: number): number {
-  return (((degrees + 180) % 360) + 360) % 360 - 180;
-}

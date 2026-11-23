@@ -30,6 +30,7 @@ import {
   SourceFeature,
 } from '@maplibre/native-ffi';
 import { MapController } from './MapController';
+import { UserMoveTracker } from './MapLogic';
 import { B3D_TILT_OFF, B3D_TILT_ON, BUILDINGS_3D, isDarkLook, loadStyle, MapLook, styleUrlOf } from './MapStyle';
 
 const TAG = 'VelaMap';
@@ -111,6 +112,8 @@ export interface MapListener {
   onLongPress?: (tap: MapTap) => void;
   /** The camera came to rest after moving (a gesture, an animation or a command). */
   onCameraIdle?: (camera: CameraState) => void;
+  /** The user's gesture began moving the camera (not a move asked for by code); once per move. */
+  onCameraMoveByUser?: () => void;
 }
 
 type Json = Record<string, Object>;
@@ -173,6 +176,8 @@ export class VelaMap {
   private listeners: MapListener[] = [];
   private idleTimer = -1;
   private extruded = false;
+  private rotateOn = true;
+  private userMove = new UserMoveTracker();
 
   // ---- The view (MapView calls these) ----
 
@@ -306,6 +311,30 @@ export class VelaMap {
 
   zoomOut(): void {
     this.moveCamera({ lat: this.lastCamera.lat, lng: this.lastCamera.lng }, this.lastCamera.zoom - 1, true);
+  }
+
+  /** Two-finger rotation on or off (Keep north up); off also turns the map back to north. */
+  setRotateEnabled(on: boolean): void {
+    this.rotateOn = on;
+    if (!on) {
+      this.resetNorth();
+    }
+  }
+
+  get rotateEnabled(): boolean {
+    return this.rotateOn;
+  }
+
+  /** MapView's gestures call this on every event that moves the camera; listeners hear it once per move. */
+  markUserMove(): void {
+    if (this.userMove.mark()) {
+      hilog.info(DOMAIN, TAG, 'camera move by user');
+      for (const l of this.listeners.slice()) {
+        if (l.onCameraMoveByUser !== undefined) {
+          l.onCameraMoveByUser();
+        }
+      }
+    }
   }
 
   /** Turns the map back to north up and flat (the compass). */
@@ -689,7 +718,10 @@ export class VelaMap {
         return;
       }
       this.lastCamera = camera;
+      this.userMove.idle();
       this.gateExtrusions();
+      hilog.info(DOMAIN, TAG, 'camera idle zoom=%{public}d bearing=%{public}d', Math.round(camera.zoom),
+        Math.round(camera.bearing));
       for (const l of this.listeners.slice()) {
         if (l.onCameraIdle !== undefined) {
           l.onCameraIdle(camera);
