@@ -88,73 +88,329 @@
       "name": "permission_reason_location",
       "value": "Shows your exact position on the map and starts directions from there."
     },
-    { "name": "settings_theme_system", "value": "Follow system" },
-    { "name": "settings_theme_light", "value": "Light" },
-    { "name": "settings_theme_dark", "value": "Dark" },
-    { "name": "settings_units_imperial", "value": "Imperial (miles, feet)" },
-    { "name": "settings_units_metric", "value": "Metric (kilometers, meters)" },
-    { "name": "settings_look_vela", "value": "Vela" },
-    { "name": "settings_look_bright", "value": "Bright" },
-    { "name": "settings_look_positron", "value": "Positron" },
-    { "name": "settings_look_fiord", "value": "Fiord" },
-    { "name": "settings_look_black", "value": "Black" },
-    { "name": "settings_start_here", "value": "Where I am" },
-    { "name": "settings_start_last", "value": "Where I left the map" },
-    { "name": "settings_chips_row", "value": "Row" },
-    { "name": "settings_chips_hidden", "value": "Hidden" },
-    { "name": "settings_fmt_m", "value": "%d m" },
-    { "name": "settings_fmt_km", "value": "%s km" },
-    { "name": "settings_fmt_ft", "value": "%d ft" },
-    { "name": "settings_fmt_mi", "value": "%s mi" },
-    { "name": "settings_fmt_lt_min", "value": "<1 min" },
-    { "name": "settings_fmt_min", "value": "%d min" },
-    { "name": "settings_fmt_h", "value": "%d h" },
-    { "name": "settings_fmt_h_min", "value": "%d h %d min" },
-    { "name": "search_store_cat_restaurants", "value": "Restaurants" },
-    { "name": "search_store_cat_coffee", "value": "Coffee" },
-    { "name": "search_store_cat_gas", "value": "Gas" },
-    { "name": "search_store_cat_groceries", "value": "Groceries" },
-    { "name": "search_store_cat_things_to_do", "value": "Things to do" },
-    { "name": "search_store_cat_hotels", "value": "Hotels" },
-    { "name": "search_store_cat_bars", "value": "Bars" },
-    { "name": "search_store_cat_pharmacy", "value": "Pharmacy" },
-    { "name": "search_store_cat_parking", "value": "Parking" },
-    { "name": "search_store_cat_parks", "value": "Parks" },
-    { "name": "search_store_address", "value": "Address" },
-    { "name": "search_store_your_location", "value": "Your location" },
-    { "name": "search_store_dropped_pin", "value": "Dropped pin" },
-    { "name": "directions_store_head", "value": "Head out on %s" },
-    { "name": "directions_store_head_plain", "value": "Head out" },
-    { "name": "directions_store_left", "value": "Turn left onto %s" },
-    { "name": "directions_store_left_plain", "value": "Turn left" },
-    { "name": "directions_store_right", "value": "Turn right onto %s" },
-    { "name": "directions_store_right_plain", "value": "Turn right" },
-    { "name": "directions_store_slight_left", "value": "Bear left onto %s" },
-    { "name": "directions_store_slight_left_plain", "value": "Bear left" },
-    { "name": "directions_store_slight_right", "value": "Bear right onto %s" },
-    { "name": "directions_store_slight_right_plain", "value": "Bear right" },
-    { "name": "directions_store_sharp_left", "value": "Turn sharp left onto %s" },
-    { "name": "directions_store_sharp_left_plain", "value": "Turn sharp left" },
-    { "name": "directions_store_sharp_right", "value": "Turn sharp right onto %s" },
-    { "name": "directions_store_sharp_right_plain", "value": "Turn sharp right" },
-    { "name": "directions_store_straight", "value": "Continue onto %s" },
-    { "name": "directions_store_straight_plain", "value": "Continue straight" },
-    { "name": "directions_store_uturn", "value": "Make a U-turn onto %s" },
-    { "name": "directions_store_uturn_plain", "value": "Make a U-turn" },
-    { "name": "directions_store_exit_toward", "value": "Take the exit toward %s" },
-    { "name": "directions_store_exit_onto", "value": "Take the ramp onto %s" },
-    { "name": "directions_store_exit_plain", "value": "Take the exit" },
-    { "name": "directions_store_merge", "value": "Merge onto %s" },
-    { "name": "directions_store_merge_plain", "value": "Merge" },
-    { "name": "directions_store_roundabout", "value": "At the roundabout, take the %s exit onto %s" },
-    { "name": "directions_store_roundabout_plain", "value": "At the roundabout, take the %s exit" },
-    { "name": "directions_store_arrive", "value": "Arrive at your destination" },
-    { "name": "directions_store_arrive_left", "value": "Your destination is on the left" },
-    { "name": "directions_store_arrive_right", "value": "Your destination is on the right" },
-    { "name": "directions_store_ferry", "value": "Take the ferry" },
-    { "name": "directions_store_ord_1", "value": "1st" },
-    { "name": "directions_store_ord_2", "value": "2nd" },
-    { "name": "directions_store_ord_3", "value": "3rd" },
-    { "name": "directions_store_ord_n", "value": "%dth" }
+    {
+      "name": "settings_theme_system",
+      "value": "Follow system"
+    },
+    {
+      "name": "settings_theme_light",
+      "value": "Light"
+    },
+    {
+      "name": "settings_theme_dark",
+      "value": "Dark"
+    },
+    {
+      "name": "settings_units_imperial",
+      "value": "Imperial (miles, feet)"
+    },
+    {
+      "name": "settings_units_metric",
+      "value": "Metric (kilometers, meters)"
+    },
+    {
+      "name": "settings_look_vela",
+      "value": "Vela"
+    },
+    {
+      "name": "settings_look_bright",
+      "value": "Bright"
+    },
+    {
+      "name": "settings_look_positron",
+      "value": "Positron"
+    },
+    {
+      "name": "settings_look_fiord",
+      "value": "Fiord"
+    },
+    {
+      "name": "settings_look_black",
+      "value": "Black"
+    },
+    {
+      "name": "settings_start_here",
+      "value": "Where I am"
+    },
+    {
+      "name": "settings_start_last",
+      "value": "Where I left the map"
+    },
+    {
+      "name": "settings_chips_row",
+      "value": "Row"
+    },
+    {
+      "name": "settings_chips_hidden",
+      "value": "Hidden"
+    },
+    {
+      "name": "settings_fmt_m",
+      "value": "%d m"
+    },
+    {
+      "name": "settings_fmt_km",
+      "value": "%s km"
+    },
+    {
+      "name": "settings_fmt_ft",
+      "value": "%d ft"
+    },
+    {
+      "name": "settings_fmt_mi",
+      "value": "%s mi"
+    },
+    {
+      "name": "settings_fmt_lt_min",
+      "value": "<1 min"
+    },
+    {
+      "name": "settings_fmt_min",
+      "value": "%d min"
+    },
+    {
+      "name": "settings_fmt_h",
+      "value": "%d h"
+    },
+    {
+      "name": "settings_fmt_h_min",
+      "value": "%d h %d min"
+    },
+    {
+      "name": "search_store_cat_restaurants",
+      "value": "Restaurants"
+    },
+    {
+      "name": "search_store_cat_coffee",
+      "value": "Coffee"
+    },
+    {
+      "name": "search_store_cat_gas",
+      "value": "Gas"
+    },
+    {
+      "name": "search_store_cat_groceries",
+      "value": "Groceries"
+    },
+    {
+      "name": "search_store_cat_things_to_do",
+      "value": "Things to do"
+    },
+    {
+      "name": "search_store_cat_hotels",
+      "value": "Hotels"
+    },
+    {
+      "name": "search_store_cat_bars",
+      "value": "Bars"
+    },
+    {
+      "name": "search_store_cat_pharmacy",
+      "value": "Pharmacy"
+    },
+    {
+      "name": "search_store_cat_parking",
+      "value": "Parking"
+    },
+    {
+      "name": "search_store_cat_parks",
+      "value": "Parks"
+    },
+    {
+      "name": "search_store_address",
+      "value": "Address"
+    },
+    {
+      "name": "search_store_your_location",
+      "value": "Your location"
+    },
+    {
+      "name": "search_store_dropped_pin",
+      "value": "Dropped pin"
+    },
+    {
+      "name": "directions_store_head",
+      "value": "Head out on %s"
+    },
+    {
+      "name": "directions_store_head_plain",
+      "value": "Head out"
+    },
+    {
+      "name": "directions_store_left",
+      "value": "Turn left onto %s"
+    },
+    {
+      "name": "directions_store_left_plain",
+      "value": "Turn left"
+    },
+    {
+      "name": "directions_store_right",
+      "value": "Turn right onto %s"
+    },
+    {
+      "name": "directions_store_right_plain",
+      "value": "Turn right"
+    },
+    {
+      "name": "directions_store_slight_left",
+      "value": "Bear left onto %s"
+    },
+    {
+      "name": "directions_store_slight_left_plain",
+      "value": "Bear left"
+    },
+    {
+      "name": "directions_store_slight_right",
+      "value": "Bear right onto %s"
+    },
+    {
+      "name": "directions_store_slight_right_plain",
+      "value": "Bear right"
+    },
+    {
+      "name": "directions_store_sharp_left",
+      "value": "Turn sharp left onto %s"
+    },
+    {
+      "name": "directions_store_sharp_left_plain",
+      "value": "Turn sharp left"
+    },
+    {
+      "name": "directions_store_sharp_right",
+      "value": "Turn sharp right onto %s"
+    },
+    {
+      "name": "directions_store_sharp_right_plain",
+      "value": "Turn sharp right"
+    },
+    {
+      "name": "directions_store_straight",
+      "value": "Continue onto %s"
+    },
+    {
+      "name": "directions_store_straight_plain",
+      "value": "Continue straight"
+    },
+    {
+      "name": "directions_store_uturn",
+      "value": "Make a U-turn onto %s"
+    },
+    {
+      "name": "directions_store_uturn_plain",
+      "value": "Make a U-turn"
+    },
+    {
+      "name": "directions_store_exit_toward",
+      "value": "Take the exit toward %s"
+    },
+    {
+      "name": "directions_store_exit_onto",
+      "value": "Take the ramp onto %s"
+    },
+    {
+      "name": "directions_store_exit_plain",
+      "value": "Take the exit"
+    },
+    {
+      "name": "directions_store_merge",
+      "value": "Merge onto %s"
+    },
+    {
+      "name": "directions_store_merge_plain",
+      "value": "Merge"
+    },
+    {
+      "name": "directions_store_roundabout",
+      "value": "At the roundabout, take the %s exit onto %s"
+    },
+    {
+      "name": "directions_store_roundabout_plain",
+      "value": "At the roundabout, take the %s exit"
+    },
+    {
+      "name": "directions_store_arrive",
+      "value": "Arrive at your destination"
+    },
+    {
+      "name": "directions_store_arrive_left",
+      "value": "Your destination is on the left"
+    },
+    {
+      "name": "directions_store_arrive_right",
+      "value": "Your destination is on the right"
+    },
+    {
+      "name": "directions_store_ferry",
+      "value": "Take the ferry"
+    },
+    {
+      "name": "directions_store_ord_1",
+      "value": "1st"
+    },
+    {
+      "name": "directions_store_ord_2",
+      "value": "2nd"
+    },
+    {
+      "name": "directions_store_ord_3",
+      "value": "3rd"
+    },
+    {
+      "name": "directions_store_ord_n",
+      "value": "%dth"
+    },
+    {
+      "name": "map_search_hint",
+      "value": "Search"
+    },
+    {
+      "name": "map_saved_places",
+      "value": "Saved places"
+    },
+    {
+      "name": "map_settings",
+      "value": "Settings"
+    },
+    {
+      "name": "map_layers",
+      "value": "Layers"
+    },
+    {
+      "name": "map_compass",
+      "value": "Compass"
+    },
+    {
+      "name": "map_locate",
+      "value": "Center on my location"
+    },
+    {
+      "name": "map_credit",
+      "value": "© OpenStreetMap"
+    },
+    {
+      "name": "map_no_location",
+      "value": "No location yet?"
+    },
+    {
+      "name": "map_camera_not_saved",
+      "value": "Couldn't remember where the map was."
+    },
+    {
+      "name": "map_scale_ft",
+      "value": "%s ft"
+    },
+    {
+      "name": "map_scale_mi",
+      "value": "%s mi"
+    },
+    {
+      "name": "map_scale_m",
+      "value": "%s m"
+    },
+    {
+      "name": "map_scale_km",
+      "value": "%s km"
+    }
   ]
 }
