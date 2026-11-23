@@ -755,6 +755,110 @@
     {
       "name": "look_black",
       "value": "Black"
+    },
+    {
+      "name": "settings_section_appearance",
+      "value": "Appearance"
+    },
+    {
+      "name": "settings_section_map",
+      "value": "Map"
+    },
+    {
+      "name": "settings_section_routes",
+      "value": "Routes"
+    },
+    {
+      "name": "settings_section_search",
+      "value": "Search"
+    },
+    {
+      "name": "settings_section_privacy",
+      "value": "Privacy"
+    },
+    {
+      "name": "settings_theme",
+      "value": "Theme"
+    },
+    {
+      "name": "settings_units",
+      "value": "Units"
+    },
+    {
+      "name": "settings_map_look",
+      "value": "Map look"
+    },
+    {
+      "name": "settings_buildings_3d",
+      "value": "3D buildings"
+    },
+    {
+      "name": "settings_buildings_3d_hint",
+      "value": "Raised buildings at close zoom when the map is tilted. Turning this off can make panning smoother on older phones."
+    },
+    {
+      "name": "settings_keep_north_up",
+      "value": "Keep north up"
+    },
+    {
+      "name": "settings_keep_north_up_hint",
+      "value": "The map never turns: two-finger rotation is off and drives stay north-up."
+    },
+    {
+      "name": "settings_start_view",
+      "value": "Where the map opens"
+    },
+    {
+      "name": "settings_avoid_tolls",
+      "value": "Avoid tolls"
+    },
+    {
+      "name": "settings_avoid_highways",
+      "value": "Avoid highways"
+    },
+    {
+      "name": "settings_avoid_ferries",
+      "value": "Avoid ferries"
+    },
+    {
+      "name": "settings_bike_safe",
+      "value": "Bike routes prefer bike lanes and quiet streets"
+    },
+    {
+      "name": "settings_category_chips",
+      "value": "Category shortcuts"
+    },
+    {
+      "name": "settings_clear_history",
+      "value": "Clear history"
+    },
+    {
+      "name": "settings_clear_history_hint",
+      "value": "Recent searches and recent places. Saved places stay."
+    },
+    {
+      "name": "settings_privacy_line",
+      "value": "This version never contacts Google. Search, places and routes come from OpenStreetMap and other open services."
+    },
+    {
+      "name": "settings_clear_title",
+      "value": "Clear all history?"
+    },
+    {
+      "name": "settings_clear_message",
+      "value": "Recent searches and recent places will be deleted. This cannot be undone. Saved places are not affected."
+    },
+    {
+      "name": "settings_clear_confirm",
+      "value": "Clear"
+    },
+    {
+      "name": "settings_history_cleared",
+      "value": "History cleared"
+    },
+    {
+      "name": "settings_save_failed",
+      "value": "Couldn't save the setting"
     }
   ]
 }
