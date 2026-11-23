@@ -1,0 +1,293 @@
+// The map's looks and Vela's palettes.
+//
+// A look is an OpenFreeMap style. The Vela look is OpenFreeMap Liberty repainted in Vela's
+// Modern palette, light or dark (Vela's SPEC 6.2, `applyLight` and `applyDark` with
+// MODERN_DARK in VelaMapView.kt). The other looks are OpenFreeMap's as they are; Fiord and
+// Black are dark looks of their own. Every look takes its labels from Vela's font host, which
+// serves the Noto stack names with Google Sans Flex glyphs (Vela's MapFonts.kt).
+//
+// The style is fetched and patched here, then loaded as JSON, so the first frame is already in
+// Vela's colors. The engine takes the style as an object, never as JSON text (it stringifies
+// what it is given), and a color is always #RRGGBB: an 8-digit hex color falls back to black.
+
+import { http } from '@kit.NetworkKit';
+
+export type MapLook = 'vela' | 'bright' | 'positron' | 'fiord' | 'black';
+
+/** Every look, in the order Vela's layers panel lists them. */
+export const MAP_LOOKS: MapLook[] = ['vela', 'bright', 'positron', 'fiord', 'black'];
+
+/** Vela's font host: the Noto stack names, Google Sans Flex glyphs. */
+const GLYPHS = 'https://pimpinpumpkin.github.io/Vela/fonts/{fontstack}/{range}.pbf';
+
+/** The OpenFreeMap style a look draws. */
+export function styleUrlOf(look: MapLook): string {
+  switch (look) {
+    case 'bright':
+      return 'https://tiles.openfreemap.org/styles/bright';
+    case 'positron':
+      return 'https://tiles.openfreemap.org/styles/positron';
+    case 'fiord':
+      return 'https://tiles.openfreemap.org/styles/fiord';
+    case 'black':
+      return 'https://tiles.openfreemap.org/styles/dark';
+    default:
+      return 'https://tiles.openfreemap.org/styles/liberty';
+  }
+}
+
+/** Whether a look is dark of itself, whatever the theme. */
+export function isDarkLook(look: MapLook): boolean {
+  return look === 'fiord' || look === 'black';
+}
+
+/** The colors a palette paints Liberty with. */
+interface Palette {
+  land: string;
+  water: string;
+  green: string;
+  greenGrassOpacity: number;
+  greenWoodOpacity: number;
+  pitch: string;
+  minor: string;
+  major: string;
+  motorway: string;
+  service: string;
+  path: string;
+  motorwayEdge: string;
+  streetEdge: string;
+  serviceEdge: string;
+  building: string;
+  buildingLine: string;
+  other: string;
+  otherOpacity: number;
+  school: string;
+  aeroway: string;
+  runway: string;
+  label: string;
+  halo: string;
+  roadHalo: string;
+  border: string;
+  region: string;
+  dark: boolean;
+}
+
+/** Modern light: sampled from the Google app (SPEC 6.2), with the road edges of `applyRoadEdges`. */
+const MODERN_LIGHT: Palette = {
+  land: '#f8f7f7', water: '#90daee', green: '#d3f8e1', greenGrassOpacity: 1, greenWoodOpacity: 1,
+  pitch: '#a9eac2', minor: '#aab9c9', major: '#aab9c9', motorway: '#8aa4c0', service: '#9bacbc',
+  path: '#c5ced8', motorwayEdge: '#5e75a0', streetEdge: '#94a1af', serviceEdge: '#8593a2',
+  building: '#e8e9ed', buildingLine: '#d6d9e6', other: '#f8f7f7', otherOpacity: 1, school: '#f0eded',
+  aeroway: '', runway: '', label: '', halo: '#ffffff', roadHalo: '#ffffff',
+  border: '#9aa0a6', region: '#b4b8bc', dark: false,
+};
+
+/** Modern dark: MODERN_DARK of VelaMapView.kt (SPEC 6.2). Every casing is near black at night. */
+const MODERN_DARK: Palette = {
+  land: '#162640', water: '#000d2a', green: '#0d3847', greenGrassOpacity: 0.9, greenWoodOpacity: 0.95,
+  pitch: '#0d4956', minor: '#3d5a77', major: '#476789', motorway: '#476789', service: '#2a4056',
+  path: '#2a4056', motorwayEdge: '#07090e', streetEdge: '#07090e', serviceEdge: '#07090e',
+  building: '#1c3b69', buildingLine: '#2e3d6d', other: '#2a3546', otherOpacity: 0.5, school: '#2a3546',
+  aeroway: '#1c2638', runway: '#2a4056', label: '#c3cad6', halo: '#1a2230', roadHalo: '#1a2230',
+  border: '#8c95a3', region: '#6f7887', dark: true,
+};
+
+type Json = Record<string, Object>;
+
+const MOTORWAY = ['road_motorway', 'road_motorway_link', 'bridge_motorway', 'bridge_motorway_link',
+  'tunnel_motorway', 'tunnel_motorway_link'];
+const MAJOR = ['road_trunk_primary', 'bridge_trunk_primary', 'tunnel_trunk_primary'];
+const MINOR = ['road_secondary_tertiary', 'bridge_secondary_tertiary', 'tunnel_secondary_tertiary',
+  'road_minor', 'road_link', 'bridge_street', 'bridge_link', 'tunnel_minor', 'tunnel_link'];
+const SERVICE = ['road_service_track', 'bridge_service_track', 'tunnel_service_track'];
+const PATHS = ['road_path_pedestrian', 'bridge_path_pedestrian', 'tunnel_path_pedestrian'];
+const GREENS = ['park', 'landcover_grass', 'landcover_wood', 'landuse_pitch', 'landuse_track'];
+
+function paintOf(layer: Json): Json {
+  let paint = layer['paint'] as Json | undefined;
+  if (paint === undefined) {
+    paint = {} as Json;
+    layer['paint'] = paint;
+  }
+  return paint;
+}
+
+function layoutOf(layer: Json): Json {
+  let layout = layer['layout'] as Json | undefined;
+  if (layout === undefined) {
+    layout = {} as Json;
+    layer['layout'] = layout;
+  }
+  return layout;
+}
+
+function isCasing(id: string): boolean {
+  return id.endsWith('_casing');
+}
+
+/** The edge color of a casing layer, by the road it outlines. */
+function edgeOf(id: string, p: Palette): string {
+  if (id.indexOf('motorway') >= 0) {
+    return p.motorwayEdge;
+  }
+  if (id.indexOf('service_track') >= 0 || id.indexOf('path_pedestrian') >= 0) {
+    return p.serviceEdge;
+  }
+  return p.streetEdge;
+}
+
+/** Repaints Liberty's layers with a palette, as `applyLight` and `applyDark` do. */
+function applyPalette(style: Json, p: Palette): void {
+  const layers = style['layers'] as Json[];
+  for (const layer of layers) {
+    const id = layer['id'] as string;
+    const type = layer['type'] as string;
+    const paint = paintOf(layer);
+    if (id === 'background') {
+      paint['background-color'] = p.land;
+    } else if (id === 'natural_earth') {
+      if (p.dark) {
+        paint['raster-brightness-max'] = 0.25;
+      }
+    } else if (id === 'water') {
+      paint['fill-color'] = p.water;
+    } else if (id === 'waterway_river' || id === 'waterway_other' || id === 'waterway_tunnel') {
+      paint['line-color'] = p.water;
+    } else if (id === 'park') {
+      paint['fill-color'] = p.green;
+      paint['fill-opacity'] = 1;
+    } else if (id === 'park_outline') {
+      paint['line-opacity'] = 0;
+    } else if (id === 'landcover_grass') {
+      paint['fill-color'] = p.green;
+      paint['fill-opacity'] = p.greenGrassOpacity;
+    } else if (id === 'landcover_wood') {
+      paint['fill-color'] = p.green;
+      paint['fill-opacity'] = p.greenWoodOpacity;
+    } else if (id === 'landuse_pitch' || id === 'landuse_track') {
+      paint['fill-color'] = p.pitch;
+      paint['fill-opacity'] = 1;
+    } else if (id === 'landuse_school') {
+      paint['fill-color'] = p.school;
+      paint['fill-opacity'] = 1;
+    } else if (type === 'fill' && (id.startsWith('landuse') || id.startsWith('landcover')) &&
+      GREENS.indexOf(id) < 0) {
+      // Google keeps landuse flat: no tan blobs, no hatching (a pattern would cover the color).
+      const flat: Json = {};
+      Object.keys(paint).forEach((key: string) => {
+        if (key !== 'fill-pattern') {
+          flat[key] = paint[key];
+        }
+      });
+      flat['fill-color'] = p.other;
+      flat['fill-opacity'] = p.otherOpacity;
+      layer['paint'] = flat;
+    } else if (id === 'building') {
+      paint['fill-color'] = p.building;
+      paint['fill-outline-color'] = p.buildingLine;
+      // Footprints from z16; Liberty's maxzoom 14 is exclusive, so reopen the top.
+      layer['minzoom'] = 16;
+      layer['maxzoom'] = 24;
+    } else if (id === 'building-3d') {
+      paint['fill-extrusion-color'] = p.building;
+    } else if (id === 'aeroway_fill' && p.aeroway !== '') {
+      paint['fill-color'] = p.aeroway;
+      paint['fill-opacity'] = 1;
+    } else if ((id === 'aeroway_runway' || id === 'aeroway_taxiway') && p.runway !== '') {
+      paint['line-color'] = p.runway;
+    } else if (isCasing(id)) {
+      // Casings are the land until the road edges grow in at z13.5 (`widenStreets`).
+      paint['line-color'] = JSON.parse(`["step", ["zoom"], "${p.land}", 13.5, "${edgeOf(id, p)}"]`) as Object;
+    } else if (MOTORWAY.indexOf(id) >= 0) {
+      paint['line-color'] = p.motorway;
+    } else if (MAJOR.indexOf(id) >= 0) {
+      paint['line-color'] = p.major;
+    } else if (MINOR.indexOf(id) >= 0) {
+      paint['line-color'] = p.minor;
+    } else if (SERVICE.indexOf(id) >= 0) {
+      paint['line-color'] = p.service;
+    } else if (PATHS.indexOf(id) >= 0 && p.dark) {
+      paint['line-color'] = p.path;
+    } else if (id === 'boundary_2') {
+      paint['line-color'] = p.border;
+    } else if (id === 'boundary_3') {
+      paint['line-color'] = p.region;
+    }
+    if (type === 'symbol') {
+      if (id.startsWith('highway-name')) {
+        // Street names in the bold stack with a wide halo, legible over a route line.
+        layoutOf(layer)['text-font'] = ['Noto Sans Bold'];
+        paint['text-halo-color'] = p.roadHalo;
+        paint['text-halo-width'] = 1.9;
+        if (p.label !== '') {
+          paint['text-color'] = p.label;
+        }
+      } else if (p.dark) {
+        paint['text-color'] = p.label;
+        paint['text-halo-color'] = p.halo;
+        paint['text-halo-width'] = 1.1;
+      }
+    }
+  }
+}
+
+/**
+ * Liberty's extruded buildings: hidden with the setting off; with it on, drawn at opacity 0 until
+ * the camera tilts (VelaMap raises it), since straight down they lean over the streets. A layer
+ * at opacity 0 costs nothing at render. Under a style light of 0.25 a roof keeps its palette color
+ * and a wall facing away from the light is at most a quarter darker (Vela's B3D_LIGHT).
+ */
+export function setBuildings3d(style: Json, on: boolean): void {
+  style['light'] = JSON.parse('{ "anchor": "viewport", "intensity": 0.25 }') as Object;
+  const layers = style['layers'] as Json[];
+  for (const layer of layers) {
+    if ((layer['id'] as string) === BUILDINGS_3D) {
+      layoutOf(layer)['visibility'] = on ? 'visible' : 'none';
+      const paint = paintOf(layer);
+      paint['fill-extrusion-opacity'] = 0;
+      paint['fill-extrusion-opacity-transition'] = JSON.parse('{ "duration": 350, "delay": 0 }') as Object;
+      paint['fill-extrusion-vertical-gradient'] = true;
+    }
+  }
+}
+
+/** The id of Liberty's extruded buildings. */
+export const BUILDINGS_3D = 'building-3d';
+/** Extrusions show from this tilt, degrees (Vela's B3D_TILT_ON), and go below B3D_TILT_OFF. */
+export const B3D_TILT_ON = 20;
+export const B3D_TILT_OFF = 12;
+
+function fetchText(url: string): Promise<string> {
+  const request = http.createHttp();
+  return request.request(url, {
+    method: http.RequestMethod.GET,
+    header: { 'User-Agent': 'VelaMaps-OpenHarmony (+https://github.com/PimpinPumpkin/Vela)' } as Record<string, string>,
+    expectDataType: http.HttpDataType.STRING,
+    connectTimeout: 15000,
+    readTimeout: 15000,
+  }).then((response: http.HttpResponse) => {
+    request.destroy();
+    if (response.responseCode !== 200) {
+      throw new Error(`the style answered ${response.responseCode}`);
+    }
+    return response.result as string;
+  }, (error: Error) => {
+    request.destroy();
+    throw error;
+  });
+}
+
+/**
+ * The style of a look, fetched and patched: Vela's font host for every look, and on the Vela look
+ * Vela's Modern palette, dark when `dark` is true. Rejects when the style cannot be fetched or read.
+ */
+export async function loadStyle(look: MapLook, dark: boolean, buildings3d: boolean): Promise<Json> {
+  const text = await fetchText(styleUrlOf(look));
+  const style = JSON.parse(text) as Json;
+  style['glyphs'] = GLYPHS;
+  if (look === 'vela') {
+    applyPalette(style, dark ? MODERN_DARK : MODERN_LIGHT);
+  }
+  setBuildings3d(style, buildings3d);
+  return style;
+}

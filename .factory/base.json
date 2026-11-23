@@ -1,0 +1,27 @@
+{
+  "base": "/home/mrfrank/ohos-app-factory/bench/porting/src/vela-oh",
+  "copied": [
+    "entry/src/main/ets/map/MapController.ets",
+    "entry/src/main/ets/map/MapStyle.ets",
+    "entry/src/main/ets/map/MapView.ets",
+    "entry/src/main/ets/map/VelaMap.ets",
+    "entry/src/main/ets/map/gestures.ets"
+  ],
+  "merged": [
+    "entry/src/main/module.json5",
+    "entry/src/main/resources/base/element/color.json",
+    "entry/src/main/resources/base/element/string.json",
+    "entry/src/main/resources/dark/element/color.json",
+    "entry/oh-package.json5"
+  ],
+  "displaced": [
+    "entry/src/main/ets/entryability/EntryAbility.ets",
+    "entry/src/main/ets/pages/Index.ets",
+    "entry/src/main/resources/base/media/background.png",
+    "entry/src/main/resources/base/media/foreground.png",
+    "entry/src/main/resources/base/media/startIcon.png",
+    "entry/src/ohosTest/ets/test/Index.test.ets",
+    "entry/src/ohosTest/ets/test/List.test.ets"
+  ],
+  "warnings": []
+}

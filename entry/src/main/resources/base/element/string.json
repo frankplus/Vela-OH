@@ -1,0 +1,92 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Vela Maps for OpenHarmony, continued from the vela-oh base (the MapLibre engine behind VelaMap.shared()): the app around"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Vela Maps for OpenHarmony, continued from the vela-oh base (the MapLibre engine behind VelaMap.shared()): the app around"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Vela Maps"
+    },
+    {
+      "name": "kit_back",
+      "value": "Back"
+    },
+    {
+      "name": "kit_menu",
+      "value": "Open navigation"
+    },
+    {
+      "name": "kit_close",
+      "value": "Close"
+    },
+    {
+      "name": "kit_end_selection",
+      "value": "End selection"
+    },
+    {
+      "name": "kit_ok",
+      "value": "OK"
+    },
+    {
+      "name": "kit_cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "title_Map",
+      "value": "Vela Maps"
+    },
+    {
+      "name": "title_Search",
+      "value": "Search"
+    },
+    {
+      "name": "title_Results",
+      "value": "Results"
+    },
+    {
+      "name": "title_Place",
+      "value": "Place"
+    },
+    {
+      "name": "title_Directions",
+      "value": "Directions"
+    },
+    {
+      "name": "title_Steps",
+      "value": "Steps"
+    },
+    {
+      "name": "title_Saved",
+      "value": "Saved places"
+    },
+    {
+      "name": "title_Layers",
+      "value": "Layers"
+    },
+    {
+      "name": "title_Settings",
+      "value": "Settings"
+    },
+    {
+      "name": "title_About",
+      "value": "About"
+    },
+    {
+      "name": "permission_reason_internet",
+      "value": "Searches places and routes with OpenStreetMap services and loads the map."
+    },
+    {
+      "name": "permission_reason_approximately_location",
+      "value": "Shows where you are on the map and starts directions from there."
+    },
+    {
+      "name": "permission_reason_location",
+      "value": "Shows your exact position on the map and starts directions from there."
+    }
+  ]
+}

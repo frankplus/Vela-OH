@@ -1,0 +1,2416 @@
+{
+  "name": "VelaMaps",
+  "bundle": "app.vela.ohos",
+  "label": "Vela Maps",
+  "summary": "Vela Maps for OpenHarmony, continued from the vela-oh base (the MapLibre engine behind VelaMap.shared()): the app around the one map in Vela's Google-free mode. A home map with a white pill search bar, category chips and round map buttons; Search with Photon suggestions, Home and Work, saved and recent places; panels over the map for Results, Place, Directions (OSRM, Valhalla with route options), Steps (Vela's wording of OSRM maneuvers) and Layers (five looks, 3D buildings); Saved places, Settings and About pages. Open data only: Photon, Nominatim, the basemap's own places, FOSSGIS OSRM and Valhalla. No turn-by-turn navigation.",
+  "design": {
+    "brand": "#14857A",
+    "brandDark": "#4FB3A6",
+    "navigation": "One full-size map on the home screen under everything; Results, Place, Directions, Steps and Layers are dialog-mode panels over that map (their own header with a close button, no app bar, Back closes them); Search, Saved places, Settings and About are ordinary pages pushed on the stack, Saved and Settings behind icon buttons at the end of the search pill, About behind an info icon in the Settings app bar and a row at its end",
+    "tone": "Vela's own words from its strings.xml, plain and short, sentence case, no exclamation marks; names, addresses and roads are data and never translated"
+  },
+  "screens": [
+    {
+      "name": "Map",
+      "title": "Vela Maps",
+      "purpose": "The map, full size (the base's MapView, id map_view), with no app bar, and over it: at the top the search bar, a white pill with a search glyph and the hint Search (id search_bar), the saved-places button (bookmark symbol, id saved_button, accessibility text Saved places) and the settings button (gear symbol, id settings_button, accessibility text Settings) at its end; under it a horizontally scrolling row of category chips, light grey pills each with its glyph and its name (Restaurants, Coffee, Gas, Groceries, Things to do, Hotels, Bars, Pharmacy, Parking, Parks; ids chip_restaurants, chip_coffee, chip_gas, chip_groceries, chip_things_to_do, chip_hotels, chip_bars, chip_pharmacy, chip_parking, chip_parks), hidden when Category shortcuts is Hidden; the layers button, round and white with a layers symbol, at the right under the chips (id layers_button, accessibility text Layers); the locate button, round and white with a my-location symbol in teal, at the bottom right (id locate_button, accessibility text Center on my location); a round compass (id compass) under the layers button only while the map's bearing is not 0, whose tap calls resetNorth; at the bottom left the scale bar (id scale_bar), a line with its label above (id scale_bar_label, e.g. 1000 ft or 300 m, in the units of the setting, from VelaMap.metersPerVp) and the credit © OpenStreetMap (id map_credit), always shown. A tap on the search bar opens Search; a chip calls SearchStore.setCategory and opens Results; a tap on a pin opens Place for SearchStore.place(pin id); a tap on a basemap place opens Place for SearchStore.fromMapFeature; a long press drops a pin (SearchStore.dropPin) and opens Place for it. The locate button asks for location (APPROXIMATELY_LOCATION and LOCATION) on its first tap, never at launch; granted, it shows the location dot and flies there at zoom 15; refused, the map stays usable. On appear the screen applies the settings to the map: setLook(mapLook, dark) where dark is SettingsStore.isDark of the system's colour mode, again whenever the look, the theme or the system's colour mode changes (a @Monitor on the settings), set3dBuildings, setRotateEnabled(!keepNorthUp); the camera opens at SettingsStore.lastCamera() (the first time the world: lat 20, lng 0, zoom 1.5), or where the user is when Where the map opens is Where I am and location was already granted. onCameraIdle saves the camera (SettingsStore.saveCamera), updates the compass and the scale bar.",
+      "home": true,
+      "mustShow": [
+        "id=map_view",
+        "id=search_bar",
+        "id=saved_button",
+        "id=settings_button",
+        "id=chip_restaurants",
+        "id=chip_coffee",
+        "id=layers_button",
+        "id=locate_button",
+        "id=scale_bar",
+        "id=map_credit"
+      ],
+      "ux": {
+        "primaryAction": "search: the white pill search bar at the top (id search_bar)",
+        "error": "location refused or no fix: a toast No location yet?, the map stays where it is"
+      },
+      "source": {
+        "component": "MapScreen",
+        "files": [
+          "app/src/main/java/app/vela/ui/map/MapScreen.kt",
+          "app/src/main/java/app/vela/ui/search/SearchBar.kt",
+          "app/src/main/java/app/vela/ui/QuickCategories.kt",
+          "app/src/main/java/app/vela/ui/map/ScaleBar.kt",
+          "app/src/main/java/app/vela/ui/map/LayersPanel.kt"
+        ],
+        "states": []
+      }
+    },
+    {
+      "name": "Search",
+      "title": "Search",
+      "purpose": "A page with no app bar title: at the top a row with a back arrow (id search_back, accessibility text Close search) and the text field (id search_input, hint Search, or Search for your home address / Search for your work address when picking Home or Work), focused with the keyboard up. With nothing typed: the Home row (id search_home_row: a house symbol, Home, and under it the place's name then its address (id search_home_subtitle), or Set home address) and the Work row (id search_work_row, id search_work_subtitle, Set work address); a tap on a set one opens Place, on an unset one picks it (pick mode home/work); when picking From, a Your location row (id search_your_location, which asks for location on its first tap); the section Saved with the saved places (saved_place_row_<i>); the section Recent searches with a Clear recent searches text button (id clear_recent_searches) and the recent searches (recent_search_<i>, the text, a clock symbol); the section Recent with the recent places (recent_place_row_<i>: name and address); and when all are empty the line Search for places, addresses and categories. (id search_empty_hint). From two characters, after a 320 ms pause, suggestions from SearchStore.suggest (suggestion_row_<i>, each with its name (suggestion_name_<i>), its address line and its distance when known, and an arrow at its end (suggestion_fill_<i>, accessibility text Put in search box) that puts its text in the field). A suggestion opens Place (replacing Search on the stack) and adds it to the recent places; the search key (Enter) adds the text to the recent searches, sets the query (SearchStore.setQuery), hides the keyboard and opens Results (replacing Search). When SearchStore.pickTarget() is from, to, home or work, a chosen place is returned instead: DirectionsStore.setFrom / setTo, or SavedStore.setHome / setWork, the target cleared, and Search pops back to where it was opened.",
+      "mustShow": [
+        "id=search_input",
+        "id=search_back",
+        "id=search_home_row",
+        "id=search_work_row"
+      ],
+      "ux": {
+        "primaryAction": "find a place: the focused field, suggestions as the user types, the search key opens Results",
+        "empty": "Home and Work rows with Set home address and Set work address, and the line Search for places, addresses and categories.",
+        "error": "Photon unreachable: the suggestions keep the saved and recent matches and a line Offline. Tap to check again (id search_offline) under them"
+      },
+      "source": {
+        "component": "SearchEntryContent, SuggestionRow",
+        "files": [
+          "app/src/main/java/app/vela/ui/map/MapScreen.kt",
+          "app/src/main/java/app/vela/ui/search/SearchBar.kt"
+        ],
+        "states": []
+      }
+    },
+    {
+      "name": "Results",
+      "title": "Results",
+      "purpose": "A panel over the map (dialog-mode NavDestination, transparent outside the panel so the map still pans): a white panel at the bottom with rounded top corners, about half the screen. Its header: the query as the title (id results_title; for a chip its category name, e.g. Coffee) and a round close button (id results_close, accessibility text Close search results). Under it the results as cards (result_card_<i>): the name (result_name_<i>, bold), the category, the distance when known, the address. On open it runs SearchStore.runQuery(), puts a result pin for each on the map (setPins, kind result), sets the bottom inset to the panel's height and fits the camera to them above the panel. A card, or a tap on a pin, opens Place for it with its pin drawn selected. After the map was moved (onCameraIdle after a gesture) a pill Search this area (id search_this_area) floats above the panel and runs the query again for the view. While it runs, a progress indicator (id results_loading). Closing clears the pins and the inset.",
+      "mustShow": [
+        "id=results_title",
+        "id=results_close"
+      ],
+      "ux": {
+        "primaryAction": "pick a result: tap a card (result_card_<i>) or its pin",
+        "empty": "No results for \"<query>\". (id results_empty) in the panel; Search this area and close remain",
+        "error": "a request that fails: Couldn't search. Check your connection. (id results_error) with a Retry text button (id results_retry)"
+      },
+      "source": {
+        "component": "SearchResults, ResultPlaceCard, ResultsSheet",
+        "files": [
+          "app/src/main/java/app/vela/ui/map/MapScreen.kt"
+        ],
+        "states": []
+      }
+    },
+    {
+      "name": "Place",
+      "title": "Place",
+      "purpose": "A panel over the map (dialog-mode, transparent outside it), sized to its content up to 85% of the screen, white with rounded top corners, scrolling inside. As Vela's place sheet without what only Google gives: the name, large (id place_name); at its right three round grey buttons: Save (id place_save, bookmark symbol, filled when saved, its label Save or Saved in id place_save_label), Share (id place_share) and Close (id place_close); the category and the distance (id place_category, e.g. Park · 3.2 km); the address line (id place_address) once known; action pills: Directions filled in teal (id place_directions), and tonal Call (id place_call) and Website (id place_website) only when the place has a phone or a website; rows with a leading symbol: the address (id place_address_row, a tap copies it to the pasteboard and shows the toast Address copied), the coordinates (id place_coordinates, 6 decimals), the phone, the website and the opening hours when the data has them; the rows Set as Home (id place_set_home) and Set as Work (id place_set_work). Its pin is on the map (kind place, selected; a dropped pin kind dropped) and the camera flies to it above the panel. A dropped pin shows Dropped pin until SearchStore.describe gives its street and number from Nominatim. On open the place is added to the recent places. Share starts the system's text share with SearchStore.shareText. Set as Home or Work calls SavedStore.setHome / setWork and shows the toast Set as Home / Set as Work. Close pops and clears its pin.",
+      "mustShow": [
+        "id=place_name",
+        "id=place_save",
+        "id=place_share",
+        "id=place_close",
+        "id=place_directions",
+        "id=place_coordinates",
+        "id=place_set_home",
+        "id=place_set_work"
+      ],
+      "param": "place id (string), from SearchStore.place",
+      "ux": {
+        "primaryAction": "get directions: the filled Directions pill (id place_directions)",
+        "error": "Nominatim unreachable for a dropped pin: the title stays Dropped pin and the address row is left out"
+      },
+      "source": {
+        "component": "PlaceSheet",
+        "files": [
+          "app/src/main/java/app/vela/ui/place/PlaceSheet.kt"
+        ],
+        "states": []
+      }
+    },
+    {
+      "name": "Directions",
+      "title": "Directions",
+      "purpose": "A dialog-mode destination over the map with two parts and transparent between them. At the top a white card with rounded corners (Vela's dark card in dark mode): a back arrow (id directions_back, accessibility text Back), From (id directions_from: a hollow teal circle and Your location, or the place's name, or Choose start in grey when there is no start) and To (id directions_to: a red pin and the place's name), a dotted line between, and a swap button (id directions_swap, accessibility text Swap start and destination). A tap on From or To sets SearchStore.setPickTarget('from' or 'to') and opens Search. At the bottom a panel with rounded top corners: the mode as the title (Drive, Walk or Bike) with round buttons Route options (tune symbol, id directions_options, driving only), Share (id directions_share) and Close (id directions_close, accessibility text Close directions); the modes as tabs, each a symbol and its time (mode_drive / mode_walk / mode_bike, times in mode_drive_time / mode_walk_time / mode_bike_time, a dash until known), the selected one underlined in teal; the selected route: its time in teal large and its distance in brackets (id route_summary, e.g. 17 min (10.2 km)) and the line via <longest road> (id route_via); the routes as rows (route_row_<i>: time, distance, via), a tap selects one; a Steps pill (id directions_steps) and a Share pill. Finding the best route… (id directions_loading) while routing. On the map: the routes (setRoutes, the selected one blue over grey alternates), a start pin and the destination pin, the camera fit to the route between the card and the panel (setInsets top and bottom). Route options opens a dialog Route options with three switches Avoid tolls (id avoid_tolls_switch), Avoid highways (id avoid_highways_switch), Avoid ferries (id avoid_ferries_switch), bound to the settings; closing it routes again. No Start button. Back and close pop to Place and clear the routes.",
+      "mustShow": [
+        "id=directions_back",
+        "id=directions_from",
+        "id=directions_to",
+        "id=directions_swap",
+        "id=mode_drive",
+        "id=mode_walk",
+        "id=mode_bike",
+        "id=directions_close"
+      ],
+      "param": "none: the trip is in DirectionsStore (To is set by Place before pushing)",
+      "ux": {
+        "primaryAction": "compare routes: the mode tabs and the route rows, with Steps as the next step",
+        "empty": "no start: From reads Choose start and the panel says Choose a starting point (id directions_no_start)",
+        "error": "no route or the router unreachable: No route found (id directions_error) in the panel, with a Retry text button (id directions_retry)"
+      },
+      "source": {
+        "component": "GoogleStyleDirectionsPanel, RouteTopCard, DirectionsPanel",
+        "files": [
+          "app/src/main/java/app/vela/ui/place/GoogleChooser.kt",
+          "app/src/main/java/app/vela/ui/place/RouteTopCard.kt",
+          "app/src/main/java/app/vela/ui/place/PlaceSheet.kt"
+        ],
+        "states": []
+      }
+    },
+    {
+      "name": "Steps",
+      "title": "Steps",
+      "purpose": "A panel over the map (dialog-mode, transparent outside it), the upper part of the screen left for the map: the header Steps with a close button (id steps_close, accessibility text Close steps); the selected route's time and distance (id steps_summary, e.g. 17 min · 10.2 km); then every step as a row (step_row_<i>): a turn symbol by its maneuver (the platform's symbols: straight, left, right, slight, sharp, U-turn, roundabout, ramp, arrive), the instruction as Vela words it (step_text_<i>, e.g. Head out on The Embarcadero, Turn left onto C Street, Take the exit toward …, Arrive at your destination) and its distance in the setting's units (step_distance_<i>). A tap on a step flies the map to its point at zoom 17; the route stays drawn.",
+      "mustShow": [
+        "id=steps_close",
+        "id=steps_summary"
+      ],
+      "ux": {},
+      "source": {
+        "component": "StepsSheet",
+        "files": [
+          "app/src/main/java/app/vela/ui/nav/StepsSheet.kt",
+          "core/src/main/java/app/vela/core/data/RouteGeometry.kt",
+          "core/src/main/java/app/vela/core/i18n/NavStrings.kt"
+        ],
+        "states": []
+      }
+    },
+    {
+      "name": "Saved",
+      "title": "Saved places",
+      "purpose": "A page with the kit's app bar (back arrow, title Saved places): the Home row (id saved_home_row: a house symbol, Home, the place's name or Set home address) and the Work row (id saved_work_row, Set work address), each with a more button (saved_home_menu / saved_work_menu) opening a menu Change, Remove (Change picks it in Search); the section Saved places with the saved places newest first (saved_row_<i>: a bookmark symbol, the name (saved_name_<i>) and the address, a more button saved_menu_<i> with the menu Remove); the section Recent with the recent places (saved_recent_row_<i>, a menu Remove from history). A row opens Place over the map (the page pops first). With no saved place, No saved places yet (id empty_state) in the Saved places section.",
+      "mustShow": [
+        "id=saved_home_row",
+        "id=saved_work_row",
+        "id=empty_state"
+      ],
+      "ux": {
+        "empty": "No saved places yet (id empty_state); save a place from its panel"
+      },
+      "source": {
+        "component": "ListsSheet (saved places)",
+        "files": [
+          "app/src/main/java/app/vela/ui/map/MapScreen.kt"
+        ],
+        "states": []
+      }
+    },
+    {
+      "name": "Layers",
+      "title": "Layers",
+      "purpose": "A panel over the map (dialog-mode, transparent outside it), white with rounded top corners: the header Layers with a close button (id layers_close, accessibility text Close); Map type: five tiles in a row, each a rounded swatch of the look's land, road and water colours with its name under it (look_vela Vela, look_bright Bright, look_positron Positron, look_fiord Fiord, look_black Black), the chosen one ringed in teal; Map details: a tile 3D buildings (id buildings_3d_tile) ringed when on. A choice applies at once (VelaMap.setLook / set3dBuildings) and is kept (SettingsStore.setMapLook / setBuildings3d).",
+      "mustShow": [
+        "id=layers_close",
+        "id=look_vela",
+        "id=look_bright",
+        "id=look_positron",
+        "id=look_fiord",
+        "id=look_black",
+        "id=buildings_3d_tile"
+      ],
+      "ux": {
+        "primaryAction": "choose a map type: tap a tile"
+      },
+      "source": {
+        "component": "LayersPanel",
+        "files": [
+          "app/src/main/java/app/vela/ui/map/LayersPanel.kt"
+        ],
+        "states": []
+      }
+    },
+    {
+      "name": "Settings",
+      "title": "Settings",
+      "purpose": "A page with the kit's app bar (back arrow, title Settings, an info icon at its end, id open_about, accessibility text About), then one scrolling column (a Scroll, not a lazy list) grouped as Vela's sections. Appearance: Theme (id settings_theme, value id settings_theme_value: Follow system, Light or Dark), Units (id settings_units, value id settings_units_value: Imperial (miles, feet) or Metric (kilometers, meters)). Map: Map look (id settings_map_look, value id settings_map_look_value: Vela, Bright, Positron, Fiord, Black), 3D buildings (switch id settings_buildings_3d, hint Raised buildings at close zoom when the map is tilted. Turning this off can make panning smoother on older phones.), Keep north up (switch id settings_keep_north_up, hint The map never turns: two-finger rotation is off and drives stay north-up.), Where the map opens (id settings_start_view: Where I am, Where I left the map). Routes: Avoid tolls, Avoid highways, Avoid ferries (switches settings_avoid_tolls, settings_avoid_highways, settings_avoid_ferries), Bike routes prefer bike lanes and quiet streets (switch settings_bike_safe). Search: Category shortcuts (id settings_category_chips: Row, Hidden), Clear history (id settings_clear_history, hint Recent searches and recent places. Saved places stay.). Privacy: the line This version never contacts Google. Search, places and routes come from OpenStreetMap and other open services. (id settings_privacy_line). About (row id settings_about). A row with choices opens a dialog with them as radio rows; a choice applies at once.",
+      "mustShow": [
+        "id=open_about",
+        "id=settings_theme",
+        "id=settings_units",
+        "id=settings_map_look",
+        "id=settings_buildings_3d"
+      ],
+      "ux": {
+        "confirm": [
+          "Clear history: the alert Clear all history? with the message Recent searches and recent places will be deleted. This cannot be undone. Saved places are not affected. and the buttons Cancel and Clear; then the toast History cleared"
+        ]
+      },
+      "source": {
+        "component": "SettingsHub",
+        "files": [
+          "app/src/main/java/app/vela/ui/settings/SettingsHub.kt",
+          "app/src/main/java/app/vela/ui/settings/sections/AboutSettings.kt"
+        ],
+        "states": []
+      }
+    },
+    {
+      "name": "About",
+      "title": "About",
+      "purpose": "A page with the kit's app bar (back arrow, title About): the app icon, Vela Maps (id about_title), the version Version 1.0.0 (id about_version), A port of Vela Maps to OpenHarmony (id about_port), the licence line Licensed under the GNU General Public License v3.0 (GPL-3.0) (id about_licence), then the section Credits with one row each: OpenStreetMap contributors (id credit_osm), OpenFreeMap (id credit_openfreemap), MapLibre (id credit_maplibre), Photon by Komoot (id credit_photon), Nominatim (id credit_nominatim), FOSSGIS routing servers (OSRM, Valhalla) (id credit_fossgis), and github.com/PimpinPumpkin/Vela (id credit_repo).",
+      "mustShow": [
+        "id=about_title",
+        "id=about_version",
+        "id=about_licence",
+        "id=credit_osm"
+      ],
+      "ux": {},
+      "source": {
+        "component": "AboutSettings",
+        "files": [
+          "app/src/main/java/app/vela/ui/settings/sections/AboutSettings.kt"
+        ],
+        "states": []
+      }
+    }
+  ],
+  "routes": [
+    {
+      "from": "Map",
+      "to": "Search",
+      "trigger": "id=search_bar"
+    },
+    {
+      "from": "Map",
+      "to": "Saved",
+      "trigger": "id=saved_button"
+    },
+    {
+      "from": "Map",
+      "to": "Settings",
+      "trigger": "id=settings_button"
+    },
+    {
+      "from": "Map",
+      "to": "Layers",
+      "trigger": "id=layers_button"
+    },
+    {
+      "from": "Map",
+      "to": "Results",
+      "trigger": "id=chip_coffee"
+    },
+    {
+      "from": "Search",
+      "to": "Map",
+      "trigger": "id=search_back"
+    },
+    {
+      "from": "Search",
+      "to": "Place",
+      "trigger": "id=suggestion_row_0",
+      "setup": [
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Golden Gate Park, San Francisco",
+          "waitMs": 1500
+        },
+        {
+          "action": "wait",
+          "selector": "id=suggestion_row_0"
+        }
+      ]
+    },
+    {
+      "from": "Results",
+      "to": "Map",
+      "trigger": "id=results_close"
+    },
+    {
+      "from": "Place",
+      "to": "Map",
+      "trigger": "id=place_close"
+    },
+    {
+      "from": "Place",
+      "to": "Directions",
+      "trigger": "id=place_directions"
+    },
+    {
+      "from": "Directions",
+      "to": "Place",
+      "trigger": "id=directions_back"
+    },
+    {
+      "from": "Directions",
+      "to": "Search",
+      "trigger": "id=directions_from"
+    },
+    {
+      "from": "Directions",
+      "to": "Steps",
+      "trigger": "id=directions_steps",
+      "setup": [
+        {
+          "action": "click",
+          "selector": "id=directions_from",
+          "expect": "id=search_input"
+        },
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Ferry Building, San Francisco",
+          "waitMs": 1500
+        },
+        {
+          "action": "wait",
+          "selector": "id=suggestion_row_0"
+        },
+        {
+          "action": "click",
+          "selector": "id=suggestion_row_0",
+          "waitMs": 2000
+        },
+        {
+          "action": "wait",
+          "selector": "id=route_summary"
+        }
+      ]
+    },
+    {
+      "from": "Steps",
+      "to": "Directions",
+      "trigger": "id=steps_close"
+    },
+    {
+      "from": "Layers",
+      "to": "Map",
+      "trigger": "id=layers_close"
+    },
+    {
+      "from": "Settings",
+      "to": "About",
+      "trigger": "id=open_about"
+    }
+  ],
+  "entities": [
+    {
+      "name": "Place",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "lat",
+          "type": "number"
+        },
+        {
+          "name": "lng",
+          "type": "number"
+        },
+        {
+          "name": "address",
+          "type": "string"
+        },
+        {
+          "name": "phone",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "website",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "hours",
+          "type": "string",
+          "optional": true
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "default": "photon"
+        },
+        {
+          "name": "osmValue",
+          "type": "string",
+          "optional": true
+        }
+      ],
+      "persistence": "memory"
+    },
+    {
+      "name": "SavedPlace",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "lat",
+          "type": "number"
+        },
+        {
+          "name": "lng",
+          "type": "number"
+        },
+        {
+          "name": "address",
+          "type": "string"
+        },
+        {
+          "name": "savedAt",
+          "type": "number"
+        }
+      ],
+      "persistence": "preferences"
+    },
+    {
+      "name": "RecentSearch",
+      "fields": [
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "at",
+          "type": "number"
+        }
+      ],
+      "persistence": "preferences"
+    },
+    {
+      "name": "RecentPlace",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "name": "lat",
+          "type": "number"
+        },
+        {
+          "name": "lng",
+          "type": "number"
+        },
+        {
+          "name": "address",
+          "type": "string"
+        },
+        {
+          "name": "at",
+          "type": "number"
+        }
+      ],
+      "persistence": "preferences"
+    },
+    {
+      "name": "Suggestion",
+      "fields": [
+        {
+          "name": "placeId",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "address",
+          "type": "string"
+        },
+        {
+          "name": "distanceM",
+          "type": "number",
+          "default": -1
+        },
+        {
+          "name": "source",
+          "type": "string"
+        },
+        {
+          "name": "fillText",
+          "type": "string"
+        }
+      ],
+      "persistence": "memory"
+    },
+    {
+      "name": "Route",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "mode",
+          "type": "string"
+        },
+        {
+          "name": "durationS",
+          "type": "number"
+        },
+        {
+          "name": "distanceM",
+          "type": "number"
+        },
+        {
+          "name": "via",
+          "type": "string"
+        },
+        {
+          "name": "lats",
+          "type": "number[]"
+        },
+        {
+          "name": "lngs",
+          "type": "number[]"
+        }
+      ],
+      "persistence": "memory"
+    },
+    {
+      "name": "RouteStep",
+      "fields": [
+        {
+          "name": "index",
+          "type": "number"
+        },
+        {
+          "name": "instruction",
+          "type": "string"
+        },
+        {
+          "name": "maneuverType",
+          "type": "string"
+        },
+        {
+          "name": "modifier",
+          "type": "string"
+        },
+        {
+          "name": "distanceM",
+          "type": "number"
+        },
+        {
+          "name": "lat",
+          "type": "number"
+        },
+        {
+          "name": "lng",
+          "type": "number"
+        }
+      ],
+      "persistence": "memory"
+    },
+    {
+      "name": "AppSettings",
+      "fields": [
+        {
+          "name": "theme",
+          "type": "string",
+          "default": "system"
+        },
+        {
+          "name": "units",
+          "type": "string",
+          "default": "auto"
+        },
+        {
+          "name": "mapLook",
+          "type": "string",
+          "default": "vela"
+        },
+        {
+          "name": "buildings3d",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "name": "keepNorthUp",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "startView",
+          "type": "string",
+          "default": "last"
+        },
+        {
+          "name": "avoidTolls",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "avoidHighways",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "avoidFerries",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "bikeSafe",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "name": "categoryChips",
+          "type": "string",
+          "default": "row"
+        }
+      ],
+      "persistence": "preferences"
+    },
+    {
+      "name": "CameraMemory",
+      "fields": [
+        {
+          "name": "lat",
+          "type": "number",
+          "default": 20
+        },
+        {
+          "name": "lng",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "name": "zoom",
+          "type": "number",
+          "default": 1.5
+        },
+        {
+          "name": "saved",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "persistence": "preferences"
+    }
+  ],
+  "fPoints": [
+    {
+      "id": "F1",
+      "screen": "Map",
+      "description": "The map draws in the Vela look: its frames are not blank and the log says style loaded look=vela; the credit is shown.",
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "id=map_view",
+          "expect": "id=map_credit,text=© OpenStreetMap",
+          "observe": [
+            {
+              "with": "log",
+              "pattern": "style loaded look=vela",
+              "expect": "appears",
+              "withinMs": 15000
+            },
+            {
+              "with": "frames",
+              "selector": "id=map_view",
+              "expect": "not-blank"
+            }
+          ],
+          "waitMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "screen": "Search",
+      "description": "Typing a place shows Photon suggestions with its name.",
+      "steps": [
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Golden Gate Park, San Francisco",
+          "waitMs": 2000
+        },
+        {
+          "action": "wait",
+          "selector": "id=suggestion_name_0",
+          "expect": "id=suggestion_name_0,text*=Golden Gate Park"
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "screen": "Search",
+      "description": "The search key opens Results with Golden Gate Park first and pins on the map; its card opens Place with its name and its category Park.",
+      "steps": [
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Golden Gate Park, San Francisco"
+        },
+        {
+          "action": "keyEvent",
+          "key": "Enter",
+          "waitMs": 3000
+        },
+        {
+          "action": "wait",
+          "selector": "id=result_name_0,text=Golden Gate Park",
+          "observe": {
+            "with": "log",
+            "pattern": "pins n=[1-9]",
+            "expect": "appears",
+            "withinMs": 10000
+          }
+        },
+        {
+          "action": "click",
+          "selector": "id=result_card_0",
+          "waitMs": 1500
+        },
+        {
+          "action": "wait",
+          "selector": "id=place_name,text=Golden Gate Park",
+          "expect": "id=place_category,text*=Park"
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "screen": "Directions",
+      "description": "With the Ferry Building picked as From, driving routes show their time and distance and are drawn; Walk and Bike show their own times.",
+      "steps": [
+        {
+          "action": "click",
+          "selector": "id=directions_from",
+          "expect": "id=search_input"
+        },
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Ferry Building, San Francisco",
+          "waitMs": 2000
+        },
+        {
+          "action": "wait",
+          "selector": "id=suggestion_row_0"
+        },
+        {
+          "action": "click",
+          "selector": "id=suggestion_row_0",
+          "waitMs": 3000
+        },
+        {
+          "action": "wait",
+          "selector": "id=route_summary",
+          "expect": "id=directions_from,text*=Ferry Building",
+          "observe": {
+            "with": "log",
+            "pattern": "routes n=[1-9]",
+            "expect": "appears",
+            "withinMs": 15000
+          }
+        },
+        {
+          "action": "click",
+          "selector": "id=mode_walk",
+          "waitMs": 4000
+        },
+        {
+          "action": "wait",
+          "selector": "id=mode_walk_time,text*=min",
+          "expect": "id=route_summary"
+        },
+        {
+          "action": "click",
+          "selector": "id=mode_bike",
+          "waitMs": 4000
+        },
+        {
+          "action": "wait",
+          "selector": "id=mode_bike_time,text*=min",
+          "expect": "id=route_summary"
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "screen": "Steps",
+      "description": "Steps lists Vela's worded instructions, the first one heading out from the Ferry Building's street.",
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "id=step_text_0",
+          "expect": "id=step_text_0,text*=Head out on"
+        },
+        {
+          "action": "wait",
+          "selector": "id=steps_summary",
+          "expect": "id=step_distance_0"
+        }
+      ]
+    },
+    {
+      "id": "F6",
+      "screen": "Map",
+      "description": "After the map is on Davis, a long press drops a pin and opens Place with an address line from Nominatim.",
+      "steps": [
+        {
+          "action": "click",
+          "selector": "id=search_bar",
+          "expect": "id=search_input"
+        },
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Davis, California"
+        },
+        {
+          "action": "keyEvent",
+          "key": "Enter",
+          "waitMs": 3000
+        },
+        {
+          "action": "wait",
+          "selector": "id=result_card_0"
+        },
+        {
+          "action": "click",
+          "selector": "id=results_close",
+          "waitMs": 2000
+        },
+        {
+          "action": "longClick",
+          "selector": "id=map_view",
+          "observe": {
+            "with": "log",
+            "pattern": "long press",
+            "expect": "appears",
+            "withinMs": 5000
+          },
+          "waitMs": 3000
+        },
+        {
+          "action": "wait",
+          "selector": "id=place_name",
+          "expect": "id=place_coordinates"
+        },
+        {
+          "action": "wait",
+          "selector": "id=place_address",
+          "expect": "id=place_save"
+        }
+      ]
+    },
+    {
+      "id": "F7",
+      "screen": "Search",
+      "description": "A saved place is in Saved places, also after a restart.",
+      "steps": [
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Golden Gate Park, San Francisco",
+          "waitMs": 2000
+        },
+        {
+          "action": "wait",
+          "selector": "id=suggestion_row_0"
+        },
+        {
+          "action": "click",
+          "selector": "id=suggestion_row_0",
+          "waitMs": 1500
+        },
+        {
+          "action": "wait",
+          "selector": "id=place_name,text=Golden Gate Park"
+        },
+        {
+          "action": "click",
+          "selector": "id=place_save",
+          "expect": "id=place_save_label,text=Saved"
+        },
+        {
+          "action": "relaunch"
+        },
+        {
+          "action": "click",
+          "selector": "id=saved_button",
+          "expect": "id=saved_home_row"
+        },
+        {
+          "action": "wait",
+          "selector": "id=saved_name_0,text=Golden Gate Park"
+        }
+      ]
+    },
+    {
+      "id": "F8",
+      "screen": "Saved",
+      "description": "Removing a saved place from its row menu brings back the empty state.",
+      "steps": [
+        {
+          "action": "keyEvent",
+          "key": "Back",
+          "expect": "id=search_bar"
+        },
+        {
+          "action": "click",
+          "selector": "id=search_bar",
+          "expect": "id=search_input"
+        },
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Ferry Building, San Francisco",
+          "waitMs": 2000
+        },
+        {
+          "action": "wait",
+          "selector": "id=suggestion_row_0"
+        },
+        {
+          "action": "click",
+          "selector": "id=suggestion_row_0",
+          "waitMs": 1500
+        },
+        {
+          "action": "wait",
+          "selector": "id=place_save"
+        },
+        {
+          "action": "click",
+          "selector": "id=place_save",
+          "expect": "id=place_save_label,text=Saved"
+        },
+        {
+          "action": "click",
+          "selector": "id=place_close",
+          "expect": "id=saved_button"
+        },
+        {
+          "action": "click",
+          "selector": "id=saved_button",
+          "expect": "id=saved_menu_0"
+        },
+        {
+          "action": "click",
+          "selector": "id=saved_menu_0",
+          "expect": "text=Remove"
+        },
+        {
+          "action": "click",
+          "selector": "text=Remove"
+        },
+        {
+          "action": "wait",
+          "selector": "id=empty_state",
+          "expect": "id=empty_state,text=No saved places yet"
+        }
+      ]
+    },
+    {
+      "id": "F9",
+      "screen": "Place",
+      "description": "Set as Home makes the place Home, shown first in Search.",
+      "steps": [
+        {
+          "action": "click",
+          "selector": "id=place_set_home",
+          "waitMs": 1000
+        },
+        {
+          "action": "click",
+          "selector": "id=place_close",
+          "expect": "id=search_bar"
+        },
+        {
+          "action": "click",
+          "selector": "id=search_bar",
+          "expect": "id=search_home_row"
+        },
+        {
+          "action": "wait",
+          "selector": "id=search_home_subtitle,text*=Golden Gate Park"
+        }
+      ]
+    },
+    {
+      "id": "F10",
+      "screen": "Search",
+      "description": "A search is in the recent searches afterwards, also after a restart; Clear recent searches empties them.",
+      "steps": [
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Davis, California"
+        },
+        {
+          "action": "keyEvent",
+          "key": "Enter",
+          "waitMs": 3000
+        },
+        {
+          "action": "wait",
+          "selector": "id=results_title"
+        },
+        {
+          "action": "click",
+          "selector": "id=results_close",
+          "expect": "id=search_bar"
+        },
+        {
+          "action": "click",
+          "selector": "id=search_bar",
+          "expect": "id=search_input"
+        },
+        {
+          "action": "wait",
+          "selector": "id=recent_search_0,text=\"Davis, California\""
+        },
+        {
+          "action": "relaunch"
+        },
+        {
+          "action": "click",
+          "selector": "id=search_bar",
+          "expect": "id=search_input"
+        },
+        {
+          "action": "wait",
+          "selector": "id=recent_search_0,text=\"Davis, California\""
+        },
+        {
+          "action": "click",
+          "selector": "id=clear_recent_searches"
+        },
+        {
+          "action": "wait",
+          "selector": "id=recent_search_0",
+          "gone": true
+        }
+      ]
+    },
+    {
+      "id": "F11",
+      "screen": "Map",
+      "description": "After searching Davis, California, the Coffee chip shows Results of cafes from the basemap with pins.",
+      "steps": [
+        {
+          "action": "click",
+          "selector": "id=search_bar",
+          "expect": "id=search_input"
+        },
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Davis, California"
+        },
+        {
+          "action": "keyEvent",
+          "key": "Enter",
+          "waitMs": 3000
+        },
+        {
+          "action": "wait",
+          "selector": "id=result_card_0"
+        },
+        {
+          "action": "click",
+          "selector": "id=results_close",
+          "waitMs": 2000
+        },
+        {
+          "action": "click",
+          "selector": "id=chip_coffee",
+          "expect": "id=results_title,text=Coffee",
+          "waitMs": 5000
+        },
+        {
+          "action": "wait",
+          "selector": "id=result_card_0",
+          "observe": {
+            "with": "log",
+            "pattern": "pins n=[1-9]",
+            "expect": "appears",
+            "withinMs": 15000
+          }
+        }
+      ]
+    },
+    {
+      "id": "F12",
+      "screen": "Layers",
+      "description": "Choosing Positron redraws the map in that look and the choice survives a restart.",
+      "steps": [
+        {
+          "action": "click",
+          "selector": "id=look_positron",
+          "observe": {
+            "with": "log",
+            "pattern": "style loaded look=positron",
+            "expect": "appears",
+            "withinMs": 15000
+          },
+          "waitMs": 3000
+        },
+        {
+          "action": "relaunch"
+        },
+        {
+          "action": "click",
+          "selector": "id=settings_button",
+          "expect": "id=settings_map_look"
+        },
+        {
+          "action": "wait",
+          "selector": "id=settings_map_look_value,text=Positron"
+        }
+      ]
+    },
+    {
+      "id": "F13",
+      "screen": "Settings",
+      "description": "Theme Dark turns the app dark and the map with it (the log says dark=true).",
+      "steps": [
+        {
+          "action": "click",
+          "selector": "id=settings_theme",
+          "expect": "text=Dark"
+        },
+        {
+          "action": "click",
+          "selector": "text=Dark",
+          "expect": "id=settings_theme_value,text=Dark",
+          "observe": {
+            "with": "log",
+            "pattern": "look=vela dark=true",
+            "expect": "appears",
+            "withinMs": 15000
+          },
+          "waitMs": 3000
+        }
+      ]
+    },
+    {
+      "id": "F14",
+      "screen": "Settings",
+      "description": "Units: Metric makes the scale bar read in kilometres, Imperial in miles.",
+      "steps": [
+        {
+          "action": "click",
+          "selector": "id=settings_units",
+          "expect": "text=\"Metric (kilometers, meters)\""
+        },
+        {
+          "action": "click",
+          "selector": "text=\"Metric (kilometers, meters)\"",
+          "expect": "id=settings_units_value,text=\"Metric (kilometers, meters)\""
+        },
+        {
+          "action": "keyEvent",
+          "key": "Back",
+          "waitMs": 1000
+        },
+        {
+          "action": "wait",
+          "selector": "id=scale_bar_label,text*=km"
+        },
+        {
+          "action": "click",
+          "selector": "id=settings_button",
+          "expect": "id=settings_units"
+        },
+        {
+          "action": "click",
+          "selector": "id=settings_units",
+          "expect": "text=\"Imperial (miles, feet)\""
+        },
+        {
+          "action": "click",
+          "selector": "text=\"Imperial (miles, feet)\"",
+          "expect": "id=settings_units_value,text=\"Imperial (miles, feet)\""
+        },
+        {
+          "action": "keyEvent",
+          "key": "Back",
+          "waitMs": 1000
+        },
+        {
+          "action": "wait",
+          "selector": "id=scale_bar_label,text*=mi"
+        }
+      ]
+    },
+    {
+      "id": "F15",
+      "screen": "About",
+      "description": "About shows the name, the licence and the credits.",
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "id=about_title,text=Vela Maps",
+          "expect": "id=about_licence,text*=GPL-3.0"
+        },
+        {
+          "action": "wait",
+          "selector": "id=credit_osm,text=OpenStreetMap contributors",
+          "expect": "id=credit_photon,text=Photon by Komoot"
+        }
+      ]
+    },
+    {
+      "id": "F16",
+      "screen": "Search",
+      "description": "A query with no match shows No results for it.",
+      "steps": [
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "qxzvqxzv wqpz"
+        },
+        {
+          "action": "keyEvent",
+          "key": "Enter",
+          "waitMs": 3000
+        },
+        {
+          "action": "wait",
+          "selector": "id=results_empty",
+          "expect": "id=results_empty,text*=No results for"
+        }
+      ]
+    },
+    {
+      "id": "F17",
+      "screen": "Directions",
+      "description": "Avoid highways in Route options routes driving through Valhalla (VelaRoute logs router=valhalla) and still shows a route.",
+      "steps": [
+        {
+          "action": "click",
+          "selector": "id=directions_from",
+          "expect": "id=search_input"
+        },
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Ferry Building, San Francisco",
+          "waitMs": 2000
+        },
+        {
+          "action": "wait",
+          "selector": "id=suggestion_row_0"
+        },
+        {
+          "action": "click",
+          "selector": "id=suggestion_row_0",
+          "waitMs": 3000
+        },
+        {
+          "action": "wait",
+          "selector": "id=route_summary"
+        },
+        {
+          "action": "click",
+          "selector": "id=directions_options",
+          "expect": "id=avoid_highways_switch"
+        },
+        {
+          "action": "click",
+          "selector": "id=avoid_highways_switch",
+          "expect": "id=avoid_highways_switch,checked=true"
+        },
+        {
+          "action": "keyEvent",
+          "key": "Back",
+          "waitMs": 4000
+        },
+        {
+          "action": "wait",
+          "selector": "id=route_summary",
+          "observe": {
+            "with": "log",
+            "pattern": "router=valhalla",
+            "expect": "appears",
+            "withinMs": 15000
+          }
+        }
+      ]
+    }
+  ],
+  "constraints": [
+    "The map is the base's: one MapView (id map_view) on the Map screen only; every other screen draws on it through VelaMap.shared() (map/VelaMap.ets); no screen imports @maplibre/native-ffi; engine changes are made in entry/src/main/ets/map/ by feature:MapEngine only.",
+    "A panel screen (Results, Place, Directions, Steps, Layers) is a NavDestination in NavDestinationMode.DIALOG with hideTitleBar(true) and .hitTestBehavior(HitTestMode.Transparent) on the destination and on its full-size root; its own header has a close button with an id; it calls setInsets for what it covers and clears its pins, routes and insets when it closes; Back closes it.",
+    "Google-free: nothing contacts Google. Search is Photon, addresses Nominatim (at most one request a second, never while typing), kinds of place the basemap (VelaMap.placesInView), routes the FOSSGIS OSRM and Valhalla. Every request sends the User-Agent VelaMaps-OpenHarmony (+https://github.com/PimpinPumpkin/Vela). HTTP with @ohos.net.http (@kit.NetworkKit), destroyed after each request, 15 s timeouts.",
+    "Out of scope (dropped from the port): everything from Google (search, place details, reviews, photos, popular times, Street View, traffic, link resolving), turn-by-turn navigation and its voice, driving mode, Android Auto (androidx.car.app), public transit, Vela's Overture place data, offline regions and downloads, voice search, named lists, stops and saved routes, Depart at / Arrive by, tolls' prices, parking and camera alerts, GPX, contacts, links from other apps, shortcuts, the updater, onboarding, satellite, terrain and the traffic layer; the services and receivers of the original have no counterpart.",
+    "Location is asked for only on the first tap of the locate button or of Your location, never at launch; every screen stays usable when it is refused. Location with @ohos.geoLocationManager after abilityAccessCtrl.requestPermissionsFromUser.",
+    "State management is ArkUI V2 only (@ComponentV2, @Local, @Param, @Event, @ObservedV2, @Trace, @Monitor, @Provider/@Consumer for the NavPathStack). Persistence with @ohos.data.preferences, flushed after each write; the stores are opened by the entry ability before the first page.",
+    "Theme: the app follows the system's light and dark unless Theme says Light or Dark (ApplicationContext.setColorMode); the map follows the app through VelaMap.setLook(look, dark), again whenever the app's colour mode changes.",
+    "Vela's look where it is Vela's own: teal #14857A (#4FB3A6 on dark), the white pill search bar with a soft shadow, round white map buttons with a shadow, light grey category pills with glyphs, the place panel's layout (large name, three round grey buttons at its right, a filled teal Directions pill and tonal pills), the selected route blue over grey alternates. The platform's where it is the platform's: dialogs, menus, switches, toasts, symbols (SymbolGlyph) and the share sheet.",
+    "Share: the text is sent with the system's share (startAbility with the Want action ohos.want.action.sendData and type text/plain); when no app takes it, the text goes to the pasteboard (@ohos.pasteboard) with the toast Link copied.",
+    "Every control a flow uses has the id the spec gives; a control without text has an accessibility text. Every UI text is a string resource (en base); names, addresses and roads are data and never translated.",
+    "Logs never carry a coordinate, a typed text or a place name: counts and kinds only. Directions logs under the hilog tag VelaRoute the line router=<osrm|valhalla> mode=<mode> routes n=<count>, with %{public}s / %{public}d.",
+    "The data layer has unit tests (entry/src/test): polyline6 decoding, formatDistance and formatDuration (Format.kt's rules), Photon's answer to places, OSRM's answer to routes and worded steps (Vela's core/src/test/java/app/vela/core/OsrmRouterTest.kt is the oracle), Valhalla's answer to routes, Nominatim's answer to a name and an address line, and the recents (at most 8, newest first, a repeat moved to the top).",
+    "The map credit © OpenStreetMap is always visible on the Map screen. The base's EntryBackupAbility stays as it is."
+  ],
+  "permissions": [
+    {
+      "name": "ohos.permission.INTERNET",
+      "reason": "Searches places and routes with OpenStreetMap services and loads the map."
+    },
+    {
+      "name": "ohos.permission.APPROXIMATELY_LOCATION",
+      "reason": "Shows where you are on the map and starts directions from there."
+    },
+    {
+      "name": "ohos.permission.LOCATION",
+      "reason": "Shows your exact position on the map and starts directions from there."
+    }
+  ],
+  "stores": [
+    {
+      "name": "SettingsStore",
+      "purpose": "The settings (AppSettings) and the map's last camera (CameraMemory) in @ohos.data.preferences file vela_settings, flushed after every write; the units and time formatting of Vela's Format.kt.",
+      "methods": [
+        {
+          "name": "get",
+          "params": [],
+          "returns": "AppSettings",
+          "does": "The one observed AppSettings instance (an @ObservedV2 class with @Trace fields), loaded in init; screens read it and @Monitor its fields."
+        },
+        {
+          "name": "setTheme",
+          "params": [
+            {
+              "name": "theme",
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "theme is system, light or dark; stores it and sets the application's colour mode (ApplicationContext.setColorMode: COLOR_MODE_NOT_SET, LIGHT or DARK) so the app turns at once; the Map screen re-applies the map look from its monitor."
+        },
+        {
+          "name": "setUnits",
+          "params": [
+            {
+              "name": "units",
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "units is metric or imperial (auto only as the stored default); stores it."
+        },
+        {
+          "name": "setMapLook",
+          "params": [
+            {
+              "name": "look",
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "look is vela, bright, positron, fiord or black; stores it."
+        },
+        {
+          "name": "setBuildings3d",
+          "params": [
+            {
+              "name": "on",
+              "type": "boolean"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Stores it."
+        },
+        {
+          "name": "setKeepNorthUp",
+          "params": [
+            {
+              "name": "on",
+              "type": "boolean"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Stores it."
+        },
+        {
+          "name": "setStartView",
+          "params": [
+            {
+              "name": "view",
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "view is here or last; stores it."
+        },
+        {
+          "name": "setAvoidTolls",
+          "params": [
+            {
+              "name": "on",
+              "type": "boolean"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Stores it; DirectionsStore must be told (invalidate) by the caller when a trip is open."
+        },
+        {
+          "name": "setAvoidHighways",
+          "params": [
+            {
+              "name": "on",
+              "type": "boolean"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Stores it."
+        },
+        {
+          "name": "setAvoidFerries",
+          "params": [
+            {
+              "name": "on",
+              "type": "boolean"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Stores it."
+        },
+        {
+          "name": "setBikeSafe",
+          "params": [
+            {
+              "name": "on",
+              "type": "boolean"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Stores it."
+        },
+        {
+          "name": "setCategoryChips",
+          "params": [
+            {
+              "name": "mode",
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "mode is row or hidden; stores it."
+        },
+        {
+          "name": "isDark",
+          "params": [
+            {
+              "name": "systemDark",
+              "type": "boolean"
+            }
+          ],
+          "returns": "boolean",
+          "does": "theme dark: true; light: false; system: systemDark."
+        },
+        {
+          "name": "useImperial",
+          "params": [],
+          "returns": "boolean",
+          "does": "units imperial: true; metric: false; auto: true when the phone's region (i18n System.getSystemRegion) is US, GB, LR or MM."
+        },
+        {
+          "name": "formatDistance",
+          "params": [
+            {
+              "name": "meters",
+              "type": "number"
+            }
+          ],
+          "returns": "string",
+          "does": "As Format.kt: metric under 1000 m in whole metres rounded as Format.kt does (350 m), else kilometres with one decimal (1.2 km); imperial: feet in 10 ft steps under 100 ft and never 0 ft (minimum 10 ft), in 50 ft steps under 1000 ft, else miles with one decimal (0.4 mi)."
+        },
+        {
+          "name": "formatDuration",
+          "params": [
+            {
+              "name": "seconds",
+              "type": "number"
+            }
+          ],
+          "returns": "string",
+          "does": "Under 60 s: <1 min; under an hour: 12 min (rounded minutes); else 1 h 5 min."
+        },
+        {
+          "name": "themeName",
+          "params": [
+            {
+              "name": "theme",
+              "type": "string"
+            }
+          ],
+          "returns": "Resource",
+          "does": "Follow system, Light or Dark."
+        },
+        {
+          "name": "unitsName",
+          "params": [],
+          "returns": "Resource",
+          "does": "Imperial (miles, feet) when useImperial(), else Metric (kilometers, meters)."
+        },
+        {
+          "name": "lookName",
+          "params": [
+            {
+              "name": "look",
+              "type": "string"
+            }
+          ],
+          "returns": "Resource",
+          "does": "Vela, Bright, Positron, Fiord or Black."
+        },
+        {
+          "name": "startViewName",
+          "params": [
+            {
+              "name": "view",
+              "type": "string"
+            }
+          ],
+          "returns": "Resource",
+          "does": "Where I am or Where I left the map."
+        },
+        {
+          "name": "chipsName",
+          "params": [
+            {
+              "name": "mode",
+              "type": "string"
+            }
+          ],
+          "returns": "Resource",
+          "does": "Row or Hidden."
+        },
+        {
+          "name": "lastCamera",
+          "params": [],
+          "returns": "CameraMemory",
+          "does": "The camera saved last; on a fresh install lat 20, lng 0, zoom 1.5, saved false."
+        },
+        {
+          "name": "saveCamera",
+          "params": [
+            {
+              "name": "lat",
+              "type": "number"
+            },
+            {
+              "name": "lng",
+              "type": "number"
+            },
+            {
+              "name": "zoom",
+              "type": "number"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Stores the camera with saved true; at most once a second (later calls within a second write the newest values when the second ends)."
+        }
+      ]
+    },
+    {
+      "name": "SavedStore",
+      "purpose": "The saved places, Home and Work, in @ohos.data.preferences file vela_saved as JSON arrays and objects, kept across restarts.",
+      "methods": [
+        {
+          "name": "list",
+          "params": [],
+          "returns": "SavedPlace[]",
+          "does": "The saved places, newest savedAt first."
+        },
+        {
+          "name": "isSaved",
+          "params": [
+            {
+              "name": "place",
+              "type": "Place"
+            }
+          ],
+          "returns": "boolean",
+          "does": "True when a saved place has the same name and lies within 30 m of it."
+        },
+        {
+          "name": "toggleSave",
+          "params": [
+            {
+              "name": "place",
+              "type": "Place"
+            }
+          ],
+          "returns": "Promise<boolean>",
+          "does": "Saves the place (id 's' + timestamp, savedAt now) when not saved, else removes the matching one; returns whether it is saved now."
+        },
+        {
+          "name": "remove",
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Removes the saved place with this id; an unknown id does nothing."
+        },
+        {
+          "name": "home",
+          "params": [],
+          "returns": "SavedPlace | null",
+          "does": "Home, or null when unset."
+        },
+        {
+          "name": "work",
+          "params": [],
+          "returns": "SavedPlace | null",
+          "does": "Work, or null when unset."
+        },
+        {
+          "name": "setHome",
+          "params": [
+            {
+              "name": "place",
+              "type": "Place"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Stores the place as Home (id home)."
+        },
+        {
+          "name": "setWork",
+          "params": [
+            {
+              "name": "place",
+              "type": "Place"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Stores the place as Work (id work)."
+        },
+        {
+          "name": "clearHome",
+          "params": [],
+          "returns": "Promise<void>",
+          "does": "Unsets Home."
+        },
+        {
+          "name": "clearWork",
+          "params": [],
+          "returns": "Promise<void>",
+          "does": "Unsets Work."
+        },
+        {
+          "name": "toPlace",
+          "params": [
+            {
+              "name": "saved",
+              "type": "SavedPlace"
+            }
+          ],
+          "returns": "Place",
+          "does": "A Place with the saved place's fields and source saved, registered in SearchStore (remember) so Place can be pushed with its id."
+        }
+      ]
+    },
+    {
+      "name": "HistoryStore",
+      "purpose": "The recent searches and the recent places, at most 8 each, newest first, in @ohos.data.preferences file vela_history, kept across restarts.",
+      "methods": [
+        {
+          "name": "recentSearches",
+          "params": [],
+          "returns": "RecentSearch[]",
+          "does": "Newest first, at most 8."
+        },
+        {
+          "name": "addSearch",
+          "params": [
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Trims the text; ignores an empty one; a repeat (case-insensitive) is moved to the top with the new time; the list is cut to 8."
+        },
+        {
+          "name": "removeSearch",
+          "params": [
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Removes that search."
+        },
+        {
+          "name": "recentPlaces",
+          "params": [],
+          "returns": "RecentPlace[]",
+          "does": "Newest first, at most 8."
+        },
+        {
+          "name": "addPlace",
+          "params": [
+            {
+              "name": "place",
+              "type": "Place"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Adds the place at the top; a place with the same name within 30 m is moved to the top instead; cut to 8. A dropped pin is added only once it has an address."
+        },
+        {
+          "name": "removePlace",
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<void>",
+          "does": "Removes that recent place."
+        },
+        {
+          "name": "clearSearches",
+          "params": [],
+          "returns": "Promise<void>",
+          "does": "Empties the recent searches."
+        },
+        {
+          "name": "clearAll",
+          "params": [],
+          "returns": "Promise<void>",
+          "does": "Empties the recent searches and the recent places (Settings, Clear history)."
+        },
+        {
+          "name": "toPlace",
+          "params": [
+            {
+              "name": "recent",
+              "type": "RecentPlace"
+            }
+          ],
+          "returns": "Place",
+          "does": "A Place with its fields and source recent, registered in SearchStore (remember)."
+        }
+      ]
+    },
+    {
+      "name": "SearchStore",
+      "purpose": "In memory: the places the screens pass by id, the query and its results, the location, the pick target; talks to Photon and Nominatim with the User-Agent VelaMaps-OpenHarmony (+https://github.com/PimpinPumpkin/Vela).",
+      "methods": [
+        {
+          "name": "remember",
+          "params": [
+            {
+              "name": "place",
+              "type": "Place"
+            }
+          ],
+          "returns": "void",
+          "does": "Keeps the place under its id so place(id) returns it."
+        },
+        {
+          "name": "place",
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "Place | null",
+          "does": "The remembered place with this id; null for an unknown id."
+        },
+        {
+          "name": "suggest",
+          "params": [
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<Suggestion[]>",
+          "does": "Under two characters: []. Else the saved places, Home, Work and recent places whose name contains the text (case-insensitive) first (source saved or recent), then Photon's answer to GET https://photon.komoot.io/api/?q=<text>&limit=8 with &lat=&lon= of the map's center when VelaMap.shared().camera.zoom is 10 or more, &lang= only for en, de or fr; each feature becomes a remembered Place (a named feature: its name and its osm_value in words as category, bus_stop is Bus stop; an unnamed one: Address, named by its number and street; address: street and number, then city, state, postcode, country, joined by commas), duplicates of the local matches dropped. distanceM from the user's location, -1 without one. Photon failing: the local matches, and the screen shows the offline line (lastSearchFailed)."
+        },
+        {
+          "name": "lastSearchFailed",
+          "params": [],
+          "returns": "boolean",
+          "does": "Whether the last Photon request failed."
+        },
+        {
+          "name": "setQuery",
+          "params": [
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ],
+          "returns": "void",
+          "does": "The next runQuery is a text query for this text."
+        },
+        {
+          "name": "setCategory",
+          "params": [
+            {
+              "name": "kind",
+              "type": "string"
+            }
+          ],
+          "returns": "void",
+          "does": "kind is restaurants, coffee, gas, groceries, things_to_do, hotels, bars, pharmacy, parking or parks; the next runQuery is the basemap's places of that kind."
+        },
+        {
+          "name": "isCategory",
+          "params": [],
+          "returns": "boolean",
+          "does": "Whether the current query is a category."
+        },
+        {
+          "name": "query",
+          "params": [],
+          "returns": "string",
+          "does": "The text of the current text query; empty for a category."
+        },
+        {
+          "name": "categoryKind",
+          "params": [],
+          "returns": "string",
+          "does": "The current category's kind; empty for a text query."
+        },
+        {
+          "name": "chipKinds",
+          "params": [],
+          "returns": "string[]",
+          "does": "The ten kinds in the chip order: restaurants, coffee, gas, groceries, things_to_do, hotels, bars, pharmacy, parking, parks."
+        },
+        {
+          "name": "categoryLabel",
+          "params": [
+            {
+              "name": "kind",
+              "type": "string"
+            }
+          ],
+          "returns": "Resource",
+          "does": "Restaurants, Coffee, Gas, Groceries, Things to do, Hotels, Bars, Pharmacy, Parking, Parks."
+        },
+        {
+          "name": "categoryClasses",
+          "params": [
+            {
+              "name": "kind",
+              "type": "string"
+            }
+          ],
+          "returns": "string[]",
+          "does": "The OpenMapTiles classes: restaurants restaurant, fast_food; coffee cafe; gas fuel; groceries grocery; things_to_do attraction, museum, cinema, theatre, zoo; hotels lodging; bars bar, beer; pharmacy pharmacy; parking parking; parks park."
+        },
+        {
+          "name": "runQuery",
+          "params": [],
+          "returns": "Promise<Place[]>",
+          "does": "A text query: Photon with limit 20, biased to the map's center as in suggest, places as in suggest. A category: when the camera's zoom is under 14, jumpTo its center at zoom 14 and wait 2.5 s for the tiles; then VelaMap.placesInView(categoryClasses(kind), 30), each a remembered Place with source basemap and the class in words as category. The result is kept (results()) and returned, nearest the map's center first for a category, Photon's order for text. Rejects on a network failure."
+        },
+        {
+          "name": "results",
+          "params": [],
+          "returns": "Place[]",
+          "does": "The last runQuery's places; [] before."
+        },
+        {
+          "name": "fromMapFeature",
+          "params": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "category",
+              "type": "string"
+            },
+            {
+              "name": "lat",
+              "type": "number"
+            },
+            {
+              "name": "lng",
+              "type": "number"
+            }
+          ],
+          "returns": "Place",
+          "does": "A remembered Place (source basemap) for a tapped basemap feature; category is the class/subclass in words (bus/bus_stop is Bus stop); the address empty until describe."
+        },
+        {
+          "name": "dropPin",
+          "params": [
+            {
+              "name": "lat",
+              "type": "number"
+            },
+            {
+              "name": "lng",
+              "type": "number"
+            }
+          ],
+          "returns": "Place",
+          "does": "A remembered Place with id dropped, name empty (the screen shows Dropped pin), source dropped, category empty."
+        },
+        {
+          "name": "describe",
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<Place | null>",
+          "does": "For a place without an address: GET https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=&lon= with Accept-Language en, at most one request a second; address line from address: house_number and road, then city, town, village, hamlet or suburb, state, postcode, else display_name; a dropped pin is named house_number and road (else road, else keeps the empty name). Updates and returns the remembered place; null for an unknown id or a failed request."
+        },
+        {
+          "name": "setUserLocation",
+          "params": [
+            {
+              "name": "lat",
+              "type": "number"
+            },
+            {
+              "name": "lng",
+              "type": "number"
+            }
+          ],
+          "returns": "void",
+          "does": "The last known location."
+        },
+        {
+          "name": "hasUserLocation",
+          "params": [],
+          "returns": "boolean",
+          "does": "Whether a location is known."
+        },
+        {
+          "name": "userLocationPlace",
+          "params": [],
+          "returns": "Place | null",
+          "does": "The location as a remembered Place with id my_location; null without one."
+        },
+        {
+          "name": "distanceMeters",
+          "params": [
+            {
+              "name": "place",
+              "type": "Place"
+            }
+          ],
+          "returns": "number",
+          "does": "Great-circle distance from the user's location; -1 without one."
+        },
+        {
+          "name": "shareText",
+          "params": [
+            {
+              "name": "place",
+              "type": "Place"
+            }
+          ],
+          "returns": "string",
+          "does": "The name, the address on the next line, and https://www.openstreetmap.org/?mlat=<lat>&mlon=<lng>#map=18/<lat>/<lng> on the last."
+        },
+        {
+          "name": "setPickTarget",
+          "params": [
+            {
+              "name": "target",
+              "type": "string"
+            }
+          ],
+          "returns": "void",
+          "does": "from, to, home, work, or empty: what Search picks a place for."
+        },
+        {
+          "name": "pickTarget",
+          "params": [],
+          "returns": "string",
+          "does": "The current target; empty when Search finds a place to open."
+        }
+      ]
+    },
+    {
+      "name": "DirectionsStore",
+      "purpose": "In memory: the trip (From, To, mode), its routes per mode from OSRM or Valhalla, the selected route and its steps worded as Vela's osrmPhrase does.",
+      "methods": [
+        {
+          "name": "setTo",
+          "params": [
+            {
+              "name": "placeId",
+              "type": "string"
+            }
+          ],
+          "returns": "void",
+          "does": "To is SearchStore.place(placeId); clears the cached routes; From becomes Your location when SearchStore has a location and From is unset."
+        },
+        {
+          "name": "setFrom",
+          "params": [
+            {
+              "name": "placeId",
+              "type": "string"
+            }
+          ],
+          "returns": "void",
+          "does": "From is that place, or Your location for my_location; clears the cached routes."
+        },
+        {
+          "name": "from",
+          "params": [],
+          "returns": "Place | null",
+          "does": "From; null when unset (the screen shows Choose start)."
+        },
+        {
+          "name": "to",
+          "params": [],
+          "returns": "Place | null",
+          "does": "To."
+        },
+        {
+          "name": "swap",
+          "params": [],
+          "returns": "void",
+          "does": "Swaps From and To and clears the cached routes."
+        },
+        {
+          "name": "mode",
+          "params": [],
+          "returns": "string",
+          "does": "drive, walk or bike; drive by default."
+        },
+        {
+          "name": "setMode",
+          "params": [
+            {
+              "name": "mode",
+              "type": "string"
+            }
+          ],
+          "returns": "void",
+          "does": "Sets the mode and selects its fastest route."
+        },
+        {
+          "name": "fetch",
+          "params": [
+            {
+              "name": "mode",
+              "type": "string"
+            }
+          ],
+          "returns": "Promise<Route[]>",
+          "does": "The routes for From and To in that mode, cached until From, To or the options change. Drive with no avoid option: GET https://routing.openstreetmap.de/routed-car/route/v1/driving/<lng,lat;lng,lat>?overview=full&geometries=polyline6&steps=true&alternatives=3 (walk routed-foot, bike routed-bike unless bike lanes is on); up to three tries on a 5xx, a 429 or no answer, 200 ms times the try apart, a 4xx stops at once; each route's geometry decoded (polyline6), its steps worded as osrmPhrase (Head out on <road>, Turn left onto <road>, Take the exit toward <dest>, At the roundabout, take the 2nd exit onto <road>, Arrive at your destination or Your destination is on the left/right), via its longest named road. Drive with an avoid option, or bike with bike lanes on: POST https://valhalla1.openstreetmap.de/route (auto with use_tolls / use_highways / use_ferry 0 for the options on; bicycle with bicycle_type Hybrid, use_roads 0.1, use_hills 0.5; units kilometers, alternates 2), trip and alternates, each leg's shape and maneuvers (instruction, length km, type, street_names). At most four routes, sorted by time. Logs under the hilog tag VelaRoute: router=osrm|valhalla mode=<mode> routes n=<count> (counts only). Rejects when no route is found or the request fails."
+        },
+        {
+          "name": "cached",
+          "params": [
+            {
+              "name": "mode",
+              "type": "string"
+            }
+          ],
+          "returns": "Route[]",
+          "does": "The routes fetched for that mode; [] when not fetched."
+        },
+        {
+          "name": "modeDuration",
+          "params": [
+            {
+              "name": "mode",
+              "type": "string"
+            }
+          ],
+          "returns": "number",
+          "does": "The fastest cached route's duration in seconds; -1 when not fetched."
+        },
+        {
+          "name": "selectedIndex",
+          "params": [],
+          "returns": "number",
+          "does": "The index of the selected route in cached(mode()); 0 after a fetch."
+        },
+        {
+          "name": "select",
+          "params": [
+            {
+              "name": "index",
+              "type": "number"
+            }
+          ],
+          "returns": "void",
+          "does": "Selects that route; an index out of range does nothing."
+        },
+        {
+          "name": "selected",
+          "params": [],
+          "returns": "Route | null",
+          "does": "The selected route of the current mode; null before a fetch."
+        },
+        {
+          "name": "steps",
+          "params": [],
+          "returns": "RouteStep[]",
+          "does": "The selected route's steps in order, the last the arrival; [] without a route."
+        },
+        {
+          "name": "invalidate",
+          "params": [],
+          "returns": "void",
+          "does": "Clears the cached routes (the route options changed)."
+        },
+        {
+          "name": "clear",
+          "params": [],
+          "returns": "void",
+          "does": "Forgets the trip (From, To, routes) when Directions closes to the map."
+        }
+      ]
+    }
+  ],
+  "workItems": [
+    {
+      "id": "feature:MapEngine",
+      "kind": "feature",
+      "title": "What the screens need from the map engine",
+      "description": "In entry/src/main/ets/map/ (VelaMap.ets, MapView.ets, gestures.ets), keeping the existing API and its log lines: add VelaMap.setRotateEnabled(on: boolean), which turns two-finger rotation off in MapGestures when false and resets the bearing to north (Keep north up); make sure onCameraIdle fires after every gesture, momentum and animated camera move with the bearing, so the Map screen can save the camera, show the compass and update the scale bar, and add a field to MapTap or a listener flag so a camera move caused by a gesture can be told from one asked for by code (Results shows Search this area only after the user moved the map: add onCameraMoveByUser?: () => void to MapListener). Log camera idle never with a coordinate. No new MapView; no change to the pin kinds.\n\nBring unit tests: a hypium suite (a *.test.ets file with a default export, under entry/src/ohosTest/ets/test/features/MapEngine/; expect(x) has assertEqual, assertDeepEquals, assertTrue, assertFalse, assertNull, assertUndefined, assertContain, assertLarger, assertLess, assertClose, assertThrowError and the assertPromise… family; negate one with expect(x).not().assertEqual(y) (there is no assertNotEqual: a test file that does not compile runs no case)) with at least three cases over the logic this item adds or changes, with known inputs and the results the spec or the original gives. Logic a test cannot reach inside a component goes into a plain module the component imports. The orchestrator runs every suite on the device after the merge, and a failed case comes back to you.",
+      "ownedPaths": [
+        "entry/src/main/ets/map/**",
+        "entry/src/ohosTest/ets/test/features/MapEngine/**"
+      ]
+    },
+    {
+      "id": "data:Model",
+      "kind": "data",
+      "title": "Data layer",
+      "description": "Write the data layer behind its contract: entry/src/main/ets/model/SettingsStore.ets, entry/src/main/ets/model/SavedStore.ets, entry/src/main/ets/model/HistoryStore.ets, entry/src/main/ets/model/SearchStore.ets, entry/src/main/ets/model/DirectionsStore.ets already declare every method the screens call (the app spec's Data layer section), each with a stub body marked TODO(factory). Write every body, and init, which opens what the store keeps (the entry ability awaits it once before the first page; make a second call a no-op). Add private fields, helpers and more files in model/ as you need. Keep every signature exactly as generated: the screens are being written against them at the same time, and the merge is checked for each one. When storage fails, log the error with hilog and rethrow it: a method never resolves as if it had worked (an empty list for a database that did not open, an add that saved nothing), because the screens catch the rejection and show the spec's error states. init may log a failure and return (the entry ability opens the first page either way); a method called on a store whose storage did not open rejects. The entity classes (model/Place.ets, model/SavedPlace.ets, model/RecentSearch.ets, model/RecentPlace.ets, model/Suggestion.ets, model/Route.ets, model/RouteStep.ets, model/AppSettings.ets, model/CameraMemory.ets) are yours to extend; keep their Data interface, toJSON and fromJSON in step with the fields. A method that returns a ResourceColor gives a colour that belongs to the data (a category's): add each colour to resources/base/element/color.json and resources/dark/element/color.json under a name that starts with the store's, and return $r('app.color.<name>'). A method that returns a Resource gives a text the screens show as it is: add each text to resources/base/element/string.json under a name that starts with the store's, and return $r('app.string.<name>') (a value inside the text is an argument: \"Filter: %s\" and $r('app.string.<name>', summary)). Write no text a user reads in English in the data layer, not even where the contract returns a string (a formatted date, a label inside a longer value): take it from the resources with the context init received, this.context.resourceManager.getStringByNameSync('<name>', ...args), and a count with getIntPluralStringByNameSync('<name>', n, n) (plurals in resources/base/element/plural.json); by name, not by $r(…).id: the unit tests run the store inside the test HAP, which numbers the same resources differently, so an id fails there (\"Invalid resource ID\"), and a fallback text in English is the hard-coded string again. Bring unit tests: a hypium suite (a *.test.ets file with a default export, under entry/src/ohosTest/ets/test/model/; expect(x) has assertEqual, assertDeepEquals, assertTrue, assertFalse, assertNull, assertUndefined, assertContain, assertLarger, assertLess, assertClose, assertThrowError and the assertPromise… family; negate one with expect(x).not().assertEqual(y) (there is no assertNotEqual: a test file that does not compile runs no case)) with at least three cases over the operations the screens call (create and read back, update, delete), a case for each rule the spec states (a boundary, an order, a rounding, an unknown id), and persistence: a second store, `const fresh = new <Store>(); await fresh.init(context);`, finds what the first one saved (getInstance() returns the same object, so reading back through it proves nothing about storage). Each case asserts what its name says, and leaves the data as it found it: the suites run against the app's real storage on the device, so delete what a case added in afterEach. The orchestrator runs every suite on the device after the merge, and a failed case comes back to you.\n\nPersistence calls for this app, each compiled with this SDK and run on a device: write from them, they need no lookup.\n```ts\nimport { preferences } from '@kit.ArkData';\nimport type { common } from '@kit.AbilityKit';\n// Preferences (key-value; keep a list as one JSON string). Each entity class in model/ has toJSON (JSON.stringify calls it) and fromJSON\nconst prefs: preferences.Preferences = preferences.getPreferencesSync(context, { name: 'app_prefs' });   // context: common.Context; open once, share the instance\nconst raw = prefs.getSync('items', '[]') as string;\nconst parsed: Object = JSON.parse(raw) as Object;                   // in try/catch: a damaged value is an empty list, not a crash\nconst items: Item[] = Array.isArray(parsed) ? (parsed as ItemData[]).map((d: ItemData) => Item.fromJSON(d)) : [];\nprefs.putSync('items', JSON.stringify(items)); await prefs.flush(); // a value is only on disk after flush()\nprefs.deleteSync('items'); await prefs.flush();\n// The hypium suite (a store needs a context; take it inside beforeAll, and take the application context: RelationalStore refuses the bare getAppContext() with \"Illegal context\")\nimport { beforeAll, describe, expect, it } from '@ohos/hypium';\nimport { abilityDelegatorRegistry } from '@kit.TestKit';\nexport default function storeTest() {\n  describe('Store', () => {\n    let context: common.Context;\n    beforeAll(async () => { context = abilityDelegatorRegistry.getAbilityDelegator().getAppContext().getApplicationContext(); /* open the stores here */ });\n    it('adds_and_reads_back', 0, async () => { expect(rows.length).assertEqual(1); expect(total).assertLarger(3.9); });\n  });\n}\n```",
+      "ownedPaths": [
+        "entry/src/main/ets/model/**",
+        "entry/src/main/ets/common/**",
+        "entry/src/ohosTest/ets/test/model/**"
+      ]
+    },
+    {
+      "id": "screen:Map",
+      "kind": "screen",
+      "title": "Vela Maps screen",
+      "description": "The map, full size (the base's MapView, id map_view), with no app bar, and over it: at the top the search bar, a white pill with a search glyph and the hint Search (id search_bar), the saved-places button (bookmark symbol, id saved_button, accessibility text Saved places) and the settings button (gear symbol, id settings_button, accessibility text Settings) at its end; under it a horizontally scrolling row of category chips, light grey pills each with its glyph and its name (Restaurants, Coffee, Gas, Groceries, Things to do, Hotels, Bars, Pharmacy, Parking, Parks; ids chip_restaurants, chip_coffee, chip_gas, chip_groceries, chip_things_to_do, chip_hotels, chip_bars, chip_pharmacy, chip_parking, chip_parks), hidden when Category shortcuts is Hidden; the layers button, round and white with a layers symbol, at the right under the chips (id layers_button, accessibility text Layers); the locate button, round and white with a my-location symbol in teal, at the bottom right (id locate_button, accessibility text Center on my location); a round compass (id compass) under the layers button only while the map's bearing is not 0, whose tap calls resetNorth; at the bottom left the scale bar (id scale_bar), a line with its label above (id scale_bar_label, e.g. 1000 ft or 300 m, in the units of the setting, from VelaMap.metersPerVp) and the credit © OpenStreetMap (id map_credit), always shown. A tap on the search bar opens Search; a chip calls SearchStore.setCategory and opens Results; a tap on a pin opens Place for SearchStore.place(pin id); a tap on a basemap place opens Place for SearchStore.fromMapFeature; a long press drops a pin (SearchStore.dropPin) and opens Place for it. The locate button asks for location (APPROXIMATELY_LOCATION and LOCATION) on its first tap, never at launch; granted, it shows the location dot and flies there at zoom 15; refused, the map stays usable. On appear the screen applies the settings to the map: setLook(mapLook, dark) where dark is SettingsStore.isDark of the system's colour mode, again whenever the look, the theme or the system's colour mode changes (a @Monitor on the settings), set3dBuildings, setRotateEnabled(!keepNorthUp); the camera opens at SettingsStore.lastCamera() (the first time the world: lat 20, lng 0, zoom 1.5), or where the user is when Where the map opens is Where I am and location was already granted. onCameraIdle saves the camera (SettingsStore.saveCamera), updates the compass and the scale bar. The data layer is being written at the same time as this screen: call the stores by their contract (the app spec's Data layer section) and do not read the files in model/, whose bodies are not written yet. The stores are open before any page shows; load what the screen shows in aboutToAppear and again when the user comes back to it (rule 12).",
+      "screens": [
+        "Map"
+      ],
+      "fPoints": [
+        "F1",
+        "F6",
+        "F7",
+        "F8",
+        "F9",
+        "F10",
+        "F11",
+        "F12",
+        "F14"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/screens/MapPage.ets",
+        "entry/src/main/ets/components/map/**",
+        "entry/src/ohosTest/ets/test/map/**"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "screen:Search",
+      "kind": "screen",
+      "title": "Search screen",
+      "description": "A page with no app bar title: at the top a row with a back arrow (id search_back, accessibility text Close search) and the text field (id search_input, hint Search, or Search for your home address / Search for your work address when picking Home or Work), focused with the keyboard up. With nothing typed: the Home row (id search_home_row: a house symbol, Home, and under it the place's name then its address (id search_home_subtitle), or Set home address) and the Work row (id search_work_row, id search_work_subtitle, Set work address); a tap on a set one opens Place, on an unset one picks it (pick mode home/work); when picking From, a Your location row (id search_your_location, which asks for location on its first tap); the section Saved with the saved places (saved_place_row_<i>); the section Recent searches with a Clear recent searches text button (id clear_recent_searches) and the recent searches (recent_search_<i>, the text, a clock symbol); the section Recent with the recent places (recent_place_row_<i>: name and address); and when all are empty the line Search for places, addresses and categories. (id search_empty_hint). From two characters, after a 320 ms pause, suggestions from SearchStore.suggest (suggestion_row_<i>, each with its name (suggestion_name_<i>), its address line and its distance when known, and an arrow at its end (suggestion_fill_<i>, accessibility text Put in search box) that puts its text in the field). A suggestion opens Place (replacing Search on the stack) and adds it to the recent places; the search key (Enter) adds the text to the recent searches, sets the query (SearchStore.setQuery), hides the keyboard and opens Results (replacing Search). When SearchStore.pickTarget() is from, to, home or work, a chosen place is returned instead: DirectionsStore.setFrom / setTo, or SavedStore.setHome / setWork, the target cleared, and Search pops back to where it was opened. The data layer is being written at the same time as this screen: call the stores by their contract (the app spec's Data layer section) and do not read the files in model/, whose bodies are not written yet. The stores are open before any page shows; load what the screen shows in aboutToAppear and again when the user comes back to it (rule 12).",
+      "screens": [
+        "Search"
+      ],
+      "fPoints": [
+        "F2",
+        "F3",
+        "F4",
+        "F6",
+        "F7",
+        "F8",
+        "F10",
+        "F11",
+        "F16",
+        "F17"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/screens/SearchPage.ets",
+        "entry/src/main/ets/components/search/**",
+        "entry/src/ohosTest/ets/test/search/**"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "screen:Results",
+      "kind": "screen",
+      "title": "Results screen",
+      "description": "A panel over the map (dialog-mode NavDestination, transparent outside the panel so the map still pans): a white panel at the bottom with rounded top corners, about half the screen. Its header: the query as the title (id results_title; for a chip its category name, e.g. Coffee) and a round close button (id results_close, accessibility text Close search results). Under it the results as cards (result_card_<i>): the name (result_name_<i>, bold), the category, the distance when known, the address. On open it runs SearchStore.runQuery(), puts a result pin for each on the map (setPins, kind result), sets the bottom inset to the panel's height and fits the camera to them above the panel. A card, or a tap on a pin, opens Place for it with its pin drawn selected. After the map was moved (onCameraIdle after a gesture) a pill Search this area (id search_this_area) floats above the panel and runs the query again for the view. While it runs, a progress indicator (id results_loading). Closing clears the pins and the inset. The data layer is being written at the same time as this screen: call the stores by their contract (the app spec's Data layer section) and do not read the files in model/, whose bodies are not written yet. The stores are open before any page shows; load what the screen shows in aboutToAppear and again when the user comes back to it (rule 12).",
+      "screens": [
+        "Results"
+      ],
+      "fPoints": [
+        "F6",
+        "F10",
+        "F11"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/screens/ResultsPage.ets",
+        "entry/src/main/ets/components/results/**",
+        "entry/src/ohosTest/ets/test/results/**"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "screen:Place",
+      "kind": "screen",
+      "title": "Place screen",
+      "description": "A panel over the map (dialog-mode, transparent outside it), sized to its content up to 85% of the screen, white with rounded top corners, scrolling inside. As Vela's place sheet without what only Google gives: the name, large (id place_name); at its right three round grey buttons: Save (id place_save, bookmark symbol, filled when saved, its label Save or Saved in id place_save_label), Share (id place_share) and Close (id place_close); the category and the distance (id place_category, e.g. Park · 3.2 km); the address line (id place_address) once known; action pills: Directions filled in teal (id place_directions), and tonal Call (id place_call) and Website (id place_website) only when the place has a phone or a website; rows with a leading symbol: the address (id place_address_row, a tap copies it to the pasteboard and shows the toast Address copied), the coordinates (id place_coordinates, 6 decimals), the phone, the website and the opening hours when the data has them; the rows Set as Home (id place_set_home) and Set as Work (id place_set_work). Its pin is on the map (kind place, selected; a dropped pin kind dropped) and the camera flies to it above the panel. A dropped pin shows Dropped pin until SearchStore.describe gives its street and number from Nominatim. On open the place is added to the recent places. Share starts the system's text share with SearchStore.shareText. Set as Home or Work calls SavedStore.setHome / setWork and shows the toast Set as Home / Set as Work. Close pops and clears its pin. The data layer is being written at the same time as this screen: call the stores by their contract (the app spec's Data layer section) and do not read the files in model/, whose bodies are not written yet. The stores are open before any page shows; load what the screen shows in aboutToAppear and again when the user comes back to it (rule 12).",
+      "screens": [
+        "Place"
+      ],
+      "fPoints": [
+        "F6",
+        "F7",
+        "F8",
+        "F9"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/screens/PlacePage.ets",
+        "entry/src/main/ets/components/place/**",
+        "entry/src/ohosTest/ets/test/place/**"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "screen:Directions",
+      "kind": "screen",
+      "title": "Directions screen",
+      "description": "A dialog-mode destination over the map with two parts and transparent between them. At the top a white card with rounded corners (Vela's dark card in dark mode): a back arrow (id directions_back, accessibility text Back), From (id directions_from: a hollow teal circle and Your location, or the place's name, or Choose start in grey when there is no start) and To (id directions_to: a red pin and the place's name), a dotted line between, and a swap button (id directions_swap, accessibility text Swap start and destination). A tap on From or To sets SearchStore.setPickTarget('from' or 'to') and opens Search. At the bottom a panel with rounded top corners: the mode as the title (Drive, Walk or Bike) with round buttons Route options (tune symbol, id directions_options, driving only), Share (id directions_share) and Close (id directions_close, accessibility text Close directions); the modes as tabs, each a symbol and its time (mode_drive / mode_walk / mode_bike, times in mode_drive_time / mode_walk_time / mode_bike_time, a dash until known), the selected one underlined in teal; the selected route: its time in teal large and its distance in brackets (id route_summary, e.g. 17 min (10.2 km)) and the line via <longest road> (id route_via); the routes as rows (route_row_<i>: time, distance, via), a tap selects one; a Steps pill (id directions_steps) and a Share pill. Finding the best route… (id directions_loading) while routing. On the map: the routes (setRoutes, the selected one blue over grey alternates), a start pin and the destination pin, the camera fit to the route between the card and the panel (setInsets top and bottom). Route options opens a dialog Route options with three switches Avoid tolls (id avoid_tolls_switch), Avoid highways (id avoid_highways_switch), Avoid ferries (id avoid_ferries_switch), bound to the settings; closing it routes again. No Start button. Back and close pop to Place and clear the routes. The data layer is being written at the same time as this screen: call the stores by their contract (the app spec's Data layer section) and do not read the files in model/, whose bodies are not written yet. The stores are open before any page shows; load what the screen shows in aboutToAppear and again when the user comes back to it (rule 12).",
+      "screens": [
+        "Directions"
+      ],
+      "fPoints": [
+        "F4",
+        "F17"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/screens/DirectionsPage.ets",
+        "entry/src/main/ets/components/directions/**",
+        "entry/src/ohosTest/ets/test/directions/**"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "screen:Steps",
+      "kind": "screen",
+      "title": "Steps screen",
+      "description": "A panel over the map (dialog-mode, transparent outside it), the upper part of the screen left for the map: the header Steps with a close button (id steps_close, accessibility text Close steps); the selected route's time and distance (id steps_summary, e.g. 17 min · 10.2 km); then every step as a row (step_row_<i>): a turn symbol by its maneuver (the platform's symbols: straight, left, right, slight, sharp, U-turn, roundabout, ramp, arrive), the instruction as Vela words it (step_text_<i>, e.g. Head out on The Embarcadero, Turn left onto C Street, Take the exit toward …, Arrive at your destination) and its distance in the setting's units (step_distance_<i>). A tap on a step flies the map to its point at zoom 17; the route stays drawn. The data layer is being written at the same time as this screen: call the stores by their contract (the app spec's Data layer section) and do not read the files in model/, whose bodies are not written yet. The stores are open before any page shows; load what the screen shows in aboutToAppear and again when the user comes back to it (rule 12).",
+      "screens": [
+        "Steps"
+      ],
+      "fPoints": [
+        "F5"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/screens/StepsPage.ets",
+        "entry/src/main/ets/components/steps/**",
+        "entry/src/ohosTest/ets/test/steps/**"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "screen:Saved",
+      "kind": "screen",
+      "title": "Saved places screen",
+      "description": "A page with the kit's app bar (back arrow, title Saved places): the Home row (id saved_home_row: a house symbol, Home, the place's name or Set home address) and the Work row (id saved_work_row, Set work address), each with a more button (saved_home_menu / saved_work_menu) opening a menu Change, Remove (Change picks it in Search); the section Saved places with the saved places newest first (saved_row_<i>: a bookmark symbol, the name (saved_name_<i>) and the address, a more button saved_menu_<i> with the menu Remove); the section Recent with the recent places (saved_recent_row_<i>, a menu Remove from history). A row opens Place over the map (the page pops first). With no saved place, No saved places yet (id empty_state) in the Saved places section. The data layer is being written at the same time as this screen: call the stores by their contract (the app spec's Data layer section) and do not read the files in model/, whose bodies are not written yet. The stores are open before any page shows; load what the screen shows in aboutToAppear and again when the user comes back to it (rule 12).",
+      "screens": [
+        "Saved"
+      ],
+      "fPoints": [
+        "F8"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/screens/SavedPage.ets",
+        "entry/src/main/ets/components/saved/**",
+        "entry/src/ohosTest/ets/test/saved/**"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "screen:Layers",
+      "kind": "screen",
+      "title": "Layers screen",
+      "description": "A panel over the map (dialog-mode, transparent outside it), white with rounded top corners: the header Layers with a close button (id layers_close, accessibility text Close); Map type: five tiles in a row, each a rounded swatch of the look's land, road and water colours with its name under it (look_vela Vela, look_bright Bright, look_positron Positron, look_fiord Fiord, look_black Black), the chosen one ringed in teal; Map details: a tile 3D buildings (id buildings_3d_tile) ringed when on. A choice applies at once (VelaMap.setLook / set3dBuildings) and is kept (SettingsStore.setMapLook / setBuildings3d). The data layer is being written at the same time as this screen: call the stores by their contract (the app spec's Data layer section) and do not read the files in model/, whose bodies are not written yet. The stores are open before any page shows; load what the screen shows in aboutToAppear and again when the user comes back to it (rule 12).",
+      "screens": [
+        "Layers"
+      ],
+      "fPoints": [
+        "F12"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/screens/LayersPage.ets",
+        "entry/src/main/ets/components/layers/**",
+        "entry/src/ohosTest/ets/test/layers/**"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "screen:Settings",
+      "kind": "screen",
+      "title": "Settings screen",
+      "description": "A page with the kit's app bar (back arrow, title Settings, an info icon at its end, id open_about, accessibility text About), then one scrolling column (a Scroll, not a lazy list) grouped as Vela's sections. Appearance: Theme (id settings_theme, value id settings_theme_value: Follow system, Light or Dark), Units (id settings_units, value id settings_units_value: Imperial (miles, feet) or Metric (kilometers, meters)). Map: Map look (id settings_map_look, value id settings_map_look_value: Vela, Bright, Positron, Fiord, Black), 3D buildings (switch id settings_buildings_3d, hint Raised buildings at close zoom when the map is tilted. Turning this off can make panning smoother on older phones.), Keep north up (switch id settings_keep_north_up, hint The map never turns: two-finger rotation is off and drives stay north-up.), Where the map opens (id settings_start_view: Where I am, Where I left the map). Routes: Avoid tolls, Avoid highways, Avoid ferries (switches settings_avoid_tolls, settings_avoid_highways, settings_avoid_ferries), Bike routes prefer bike lanes and quiet streets (switch settings_bike_safe). Search: Category shortcuts (id settings_category_chips: Row, Hidden), Clear history (id settings_clear_history, hint Recent searches and recent places. Saved places stay.). Privacy: the line This version never contacts Google. Search, places and routes come from OpenStreetMap and other open services. (id settings_privacy_line). About (row id settings_about). A row with choices opens a dialog with them as radio rows; a choice applies at once. The data layer is being written at the same time as this screen: call the stores by their contract (the app spec's Data layer section) and do not read the files in model/, whose bodies are not written yet. The stores are open before any page shows; load what the screen shows in aboutToAppear and again when the user comes back to it (rule 12).",
+      "screens": [
+        "Settings"
+      ],
+      "fPoints": [
+        "F13",
+        "F14"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/screens/SettingsPage.ets",
+        "entry/src/main/ets/components/settings/**",
+        "entry/src/ohosTest/ets/test/settings/**"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "screen:About",
+      "kind": "screen",
+      "title": "About screen",
+      "description": "A page with the kit's app bar (back arrow, title About): the app icon, Vela Maps (id about_title), the version Version 1.0.0 (id about_version), A port of Vela Maps to OpenHarmony (id about_port), the licence line Licensed under the GNU General Public License v3.0 (GPL-3.0) (id about_licence), then the section Credits with one row each: OpenStreetMap contributors (id credit_osm), OpenFreeMap (id credit_openfreemap), MapLibre (id credit_maplibre), Photon by Komoot (id credit_photon), Nominatim (id credit_nominatim), FOSSGIS routing servers (OSRM, Valhalla) (id credit_fossgis), and github.com/PimpinPumpkin/Vela (id credit_repo). The data layer is being written at the same time as this screen: call the stores by their contract (the app spec's Data layer section) and do not read the files in model/, whose bodies are not written yet. The stores are open before any page shows; load what the screen shows in aboutToAppear and again when the user comes back to it (rule 12).",
+      "screens": [
+        "About"
+      ],
+      "fPoints": [
+        "F15"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/screens/AboutPage.ets",
+        "entry/src/main/ets/components/about/**",
+        "entry/src/ohosTest/ets/test/about/**"
+      ],
+      "dependsOn": []
+    }
+  ]
+}
