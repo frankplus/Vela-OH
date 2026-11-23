@@ -1,22 +1,80 @@
-// Screen "About": A page with the kit's app bar (back arrow, title About): the app icon, Vela Maps (id about_title), the version Version 1.0.0 (id about_version), A port of Vela Maps to OpenHarmony (id about_port), the licence line Licensed under the GNU General Public License v3.0 (GPL-3.0) (id about_licence), then the section Credits with one row each: OpenStreetMap contributors (id credit_osm), OpenFreeMap (id credit_openfreemap), MapLibre (id credit_maplibre), Photon by Komoot (id credit_photon), Nominatim (id credit_nominatim), FOSSGIS routing servers (OSRM, Valhalla) (id credit_fossgis), and github.com/PimpinPumpkin/Vela (id credit_repo).
-// Keep the root id 'page_About', the pathStack consumer and this frame (Stack > Column > AppBar, then
-// the content): the factory's walker and the navigation host rely on them. A floating button and the kit's
-// overlay parts (ConfirmDialog, ContentDialog, BottomSheet, NavDrawer) go last in the Stack.
-// Push other screens with this.pathStack.pushPathByName(<name>, <string param>).
-import { AppColors } from '../theme/Theme';
-import { AppBar } from '../kit/Kit';
+// Screen "About": app name, version, port line, licence and the credits.
+import { AppColors, Radius, Space, Type } from '../theme/Theme';
+import { AppBar, SectionHeader } from '../kit/Kit';
 
 @ComponentV2
 export struct AboutPage {
   @Consumer('pathStack') pathStack: NavPathStack = new NavPathStack();
+
+  @Builder
+  centerText(res: Resource, textId: string, size: Resource, color: Resource) {
+    Text(res)
+      .id(textId)
+      .fontSize(size)
+      .fontColor(color)
+      .width('100%')
+      .textAlign(TextAlign.Center)
+      .constraintSize({ minHeight: 24 })
+  }
+
+  @Builder
+  creditRow(res: Resource, rowId: string) {
+    Text(res)
+      .id(rowId)
+      .fontSize(Type.body)
+      .fontColor(AppColors.textPrimary)
+      .width('100%')
+      .constraintSize({ minHeight: 24 })
+      .padding({ left: Space.l, right: Space.l, top: Space.m, bottom: Space.m })
+  }
 
   build() {
     NavDestination() {
       Stack({ alignContent: Alignment.BottomEnd }) {
         Column() {
           AppBar({ title: $r('app.string.title_About'), onBack: () => { this.pathStack.pop(); } })
-          // TODO(factory): implement About
-          Text('TODO(factory): implement About')
+          Scroll() {
+            Column({ space: Space.s }) {
+              Image($r('app.media.startIcon'))
+                .width(72)
+                .height(72)
+                .borderRadius(Radius.l)
+                .margin({ top: Space.xl })
+              this.centerText($r('app.string.about_app_name'), 'about_title', Type.title, AppColors.textPrimary)
+              this.centerText($r('app.string.about_version'), 'about_version', Type.secondary, AppColors.textSecondary)
+              this.centerText($r('app.string.about_port'), 'about_port', Type.body, AppColors.textPrimary)
+              this.centerText($r('app.string.about_licence'), 'about_licence', Type.secondary, AppColors.textSecondary)
+              Column() {
+                SectionHeader({ title: $r('app.string.about_credits') })
+              }
+              .width('100%')
+              .margin({ top: Space.l })
+              Column() {
+                this.creditRow($r('app.string.about_credit_osm'), 'credit_osm')
+                Divider().color(AppColors.divider).margin({ left: Space.l })
+                this.creditRow($r('app.string.about_credit_openfreemap'), 'credit_openfreemap')
+                Divider().color(AppColors.divider).margin({ left: Space.l })
+                this.creditRow($r('app.string.about_credit_maplibre'), 'credit_maplibre')
+                Divider().color(AppColors.divider).margin({ left: Space.l })
+                this.creditRow($r('app.string.about_credit_photon'), 'credit_photon')
+                Divider().color(AppColors.divider).margin({ left: Space.l })
+                this.creditRow($r('app.string.about_credit_nominatim'), 'credit_nominatim')
+                Divider().color(AppColors.divider).margin({ left: Space.l })
+                this.creditRow($r('app.string.about_credit_fossgis'), 'credit_fossgis')
+                Divider().color(AppColors.divider).margin({ left: Space.l })
+                this.creditRow($r('app.string.about_credit_repo'), 'credit_repo')
+              }
+              .backgroundColor(AppColors.surface)
+              .borderRadius(Radius.l)
+              .width('100%')
+            }
+            .padding({ left: Space.l, right: Space.l, bottom: Space.xl })
+            .width('100%')
+          }
+          .id('about_scroll')
+          .align(Alignment.Top)
+          .layoutWeight(1)
+          .width('100%')
         }
         .width('100%')
         .height('100%')
