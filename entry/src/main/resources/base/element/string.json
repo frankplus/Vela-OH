@@ -859,6 +859,54 @@
     {
       "name": "settings_save_failed",
       "value": "Couldn't save the setting"
+    },
+    {
+      "name": "about_app_name",
+      "value": "Vela Maps"
+    },
+    {
+      "name": "about_version",
+      "value": "Version 1.0.0"
+    },
+    {
+      "name": "about_port",
+      "value": "A port of Vela Maps to OpenHarmony"
+    },
+    {
+      "name": "about_licence",
+      "value": "Licensed under the GNU General Public License v3.0 (GPL-3.0)"
+    },
+    {
+      "name": "about_credits",
+      "value": "Credits"
+    },
+    {
+      "name": "about_credit_osm",
+      "value": "OpenStreetMap contributors"
+    },
+    {
+      "name": "about_credit_openfreemap",
+      "value": "OpenFreeMap"
+    },
+    {
+      "name": "about_credit_maplibre",
+      "value": "MapLibre"
+    },
+    {
+      "name": "about_credit_photon",
+      "value": "Photon by Komoot"
+    },
+    {
+      "name": "about_credit_nominatim",
+      "value": "Nominatim"
+    },
+    {
+      "name": "about_credit_fossgis",
+      "value": "FOSSGIS routing servers (OSRM, Valhalla)"
+    },
+    {
+      "name": "about_credit_repo",
+      "value": "github.com/PimpinPumpkin/Vela"
     }
   ]
 }
