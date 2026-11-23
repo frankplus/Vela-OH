@@ -411,6 +411,78 @@
     {
       "name": "map_scale_km",
       "value": "%s km"
+    },
+    {
+      "name": "search_hint",
+      "value": "Search"
+    },
+    {
+      "name": "search_hint_home",
+      "value": "Search for your home address"
+    },
+    {
+      "name": "search_hint_work",
+      "value": "Search for your work address"
+    },
+    {
+      "name": "search_close",
+      "value": "Close search"
+    },
+    {
+      "name": "search_home",
+      "value": "Home"
+    },
+    {
+      "name": "search_work",
+      "value": "Work"
+    },
+    {
+      "name": "search_set_home",
+      "value": "Set home address"
+    },
+    {
+      "name": "search_set_work",
+      "value": "Set work address"
+    },
+    {
+      "name": "search_your_location",
+      "value": "Your location"
+    },
+    {
+      "name": "search_section_saved",
+      "value": "Saved"
+    },
+    {
+      "name": "search_section_recent_searches",
+      "value": "Recent searches"
+    },
+    {
+      "name": "search_section_recent",
+      "value": "Recent"
+    },
+    {
+      "name": "search_clear_recent",
+      "value": "Clear recent searches"
+    },
+    {
+      "name": "search_empty_hint",
+      "value": "Search for places, addresses and categories."
+    },
+    {
+      "name": "search_offline",
+      "value": "Offline. Tap to check again"
+    },
+    {
+      "name": "search_put_in_box",
+      "value": "Put in search box"
+    },
+    {
+      "name": "search_failed",
+      "value": "Couldn't search. Check your connection."
+    },
+    {
+      "name": "search_no_location",
+      "value": "No location yet?"
     }
   ]
 }
