@@ -507,6 +507,62 @@
     {
       "name": "results_loading_label",
       "value": "Searching…"
+    },
+    {
+      "name": "place_dropped_pin",
+      "value": "Dropped pin"
+    },
+    {
+      "name": "place_save",
+      "value": "Save"
+    },
+    {
+      "name": "place_saved",
+      "value": "Saved"
+    },
+    {
+      "name": "place_share",
+      "value": "Share"
+    },
+    {
+      "name": "place_close",
+      "value": "Close"
+    },
+    {
+      "name": "place_directions",
+      "value": "Directions"
+    },
+    {
+      "name": "place_call",
+      "value": "Call"
+    },
+    {
+      "name": "place_website",
+      "value": "Website"
+    },
+    {
+      "name": "place_set_home",
+      "value": "Set as Home"
+    },
+    {
+      "name": "place_set_work",
+      "value": "Set as Work"
+    },
+    {
+      "name": "place_address_copied",
+      "value": "Address copied"
+    },
+    {
+      "name": "place_link_copied",
+      "value": "Link copied"
+    },
+    {
+      "name": "place_action_failed",
+      "value": "Couldn't do that. Try again."
+    },
+    {
+      "name": "place_category_distance",
+      "value": "%1$s · %2$s"
     }
   ]
 }
