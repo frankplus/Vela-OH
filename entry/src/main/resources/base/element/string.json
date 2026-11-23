@@ -57,6 +57,14 @@
       "value": "Directions"
     },
     {
+      "name": "steps_close_label",
+      "value": "Close steps"
+    },
+    {
+      "name": "steps_summary_fmt",
+      "value": "%1$s · %2$s"
+    },
+    {
       "name": "title_Steps",
       "value": "Steps"
     },
