@@ -2,9 +2,11 @@
 import AbilitySuite from './Ability.test';
 import features_MapEngine_MapEngineSuite from './features/MapEngine/MapEngine.test';
 import IndexSuite from './Index.test';
+import model_StoresSuite from './model/Stores.test';
 
 export default function testsuite() {
   AbilitySuite();
   features_MapEngine_MapEngineSuite();
   IndexSuite();
+  model_StoresSuite();
 }
