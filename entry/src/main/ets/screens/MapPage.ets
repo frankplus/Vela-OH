@@ -1,28 +1,361 @@
-// Screen "Map": The map, full size (the base's MapView, id map_view), with no app bar, and over it: at the top the search bar, a white pill with a search glyph and the hint Search (id search_bar), the saved-places button (bookmark symbol, id saved_button, accessibility text Saved places) and the settings button (gear symbol, id settings_button, accessibility text Settings) at its end; under it a horizontally scrolling row of category chips, light grey pills each with its glyph and its name (Restaurants, Coffee, Gas, Groceries, Things to do, Hotels, Bars, Pharmacy, Parking, Parks; ids chip_restaurants, chip_coffee, chip_gas, chip_groceries, chip_things_to_do, chip_hotels, chip_bars, chip_pharmacy, chip_parking, chip_parks), hidden when Category shortcuts is Hidden; the layers button, round and white with a layers symbol, at the right under the chips (id layers_button, accessibility text Layers); the locate button, round and white with a my-location symbol in teal, at the bottom right (id locate_button, accessibility text Center on my location); a round compass (id compass) under the layers button only while the map's bearing is not 0, whose tap calls resetNorth; at the bottom left the scale bar (id scale_bar), a line with its label above (id scale_bar_label, e.g. 1000 ft or 300 m, in the units of the setting, from VelaMap.metersPerVp) and the credit © OpenStreetMap (id map_credit), always shown. A tap on the search bar opens Search; a chip calls SearchStore.setCategory and opens Results; a tap on a pin opens Place for SearchStore.place(pin id); a tap on a basemap place opens Place for SearchStore.fromMapFeature; a long press drops a pin (SearchStore.dropPin) and opens Place for it. The locate button asks for location (APPROXIMATELY_LOCATION and LOCATION) on its first tap, never at launch; granted, it shows the location dot and flies there at zoom 15; refused, the map stays usable. On appear the screen applies the settings to the map: setLook(mapLook, dark) where dark is SettingsStore.isDark of the system's colour mode, again whenever the look, the theme or the system's colour mode changes (a @Monitor on the settings), set3dBuildings, setRotateEnabled(!keepNorthUp); the camera opens at SettingsStore.lastCamera() (the first time the world: lat 20, lng 0, zoom 1.5), or where the user is when Where the map opens is Where I am and location was already granted. onCameraIdle saves the camera (SettingsStore.saveCamera), updates the compass and the scale bar.
-// Keep the root id 'page_Map', the pathStack consumer and this frame (Stack > Column > AppBar, then
-// the content): the factory's walker and the navigation host rely on them. A floating button and the kit's
-// overlay parts (ConfirmDialog, ContentDialog, BottomSheet, NavDrawer) go last in the Stack.
-// Push other screens with this.pathStack.pushPathByName(<name>, <string param>).
-// Back on this (home) screen leaves the app unless a handler consumes it: import { BackBridge } from '../common/BackBridge'
-// and BackBridge.set(() => boolean) in aboutToAppear (return true when you left a mode, such as a selection; the kit's overlay parts close on Back by themselves), BackBridge.set(null) in aboutToDisappear.
-// This screen is not inside a NavDestination, so it has no onShown. To reload when the user comes back from a pushed screen:
-// import { HomeShown } from '../common/BackBridge', HomeShown.set(() => { this.reload(); }) in aboutToAppear, HomeShown.set(null) in aboutToDisappear.
-import { AppColors } from '../theme/Theme';
-import { AppBar } from '../kit/Kit';
+// Screen "Map": the full-size map with the search pill, category chips, layer, compass and locate buttons,
+// the scale bar and the credit over it.
+import { abilityAccessCtrl, bundleManager, common, Permissions } from '@kit.AbilityKit';
+import { geoLocationManager } from '@kit.LocationKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { AppColors, Radius, Size, Space, Type } from '../theme/Theme';
+import { Icons } from '../kit/Kit';
+import { MapView } from '../map/MapView';
+import { CameraState, MapFeature, MapListener, MapTap, VelaMap } from '../map/VelaMap';
+import { MapLook } from '../map/MapStyle';
+import { AppSettings } from '../model/AppSettings';
+import { Place } from '../model/Place';
+import { SettingsStore } from '../model/SettingsStore';
+import { SearchStore } from '../model/SearchStore';
+import { HomeShown } from '../common/BackBridge';
+import { CategoryChip, RoundMapButton, ScaleBarView } from '../components/map/MapParts';
+
+const TAG = 'MapPage';
+const PERMISSIONS: Permissions[] = ['ohos.permission.APPROXIMATELY_LOCATION', 'ohos.permission.LOCATION'];
+const METRIC_STEPS: number[] = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000,
+  200000, 500000, 1000000, 2000000, 5000000];
+const FEET_STEPS: number[] = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+const MILE_STEPS: number[] = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+const FEET_PER_METER = 3.28084;
+const METERS_PER_MILE = 1609.344;
+const MAX_BAR_VP = 100;
 
 @ComponentV2
 export struct MapPage {
   @Consumer('pathStack') pathStack: NavPathStack = new NavPathStack();
+  @Local settings: AppSettings = SettingsStore.getInstance().get();
+  @Local systemDark: boolean = false;
+  @Local bearing: number = 0;
+  @Local scaleLabel: ResourceStr = '';
+  @Local scaleWidth: number = 60;
+  private store: SettingsStore = SettingsStore.getInstance();
+  private search: SearchStore = SearchStore.getInstance();
+  private velaMap: VelaMap = VelaMap.shared();
+  private asked: boolean = false;
+  private listener: MapListener = {
+    onTap: (tap: MapTap) => { this.onMapTap(tap); },
+    onLongPress: (tap: MapTap) => { this.onMapLongPress(tap); },
+    onCameraIdle: (camera: CameraState) => { this.onIdle(camera); }
+  };
+
+  aboutToAppear(): void {
+    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    this.systemDark = ctx.config.colorMode === 0;
+    ctx.getApplicationContext().on('environment', {
+      onConfigurationUpdated: (config) => {
+        this.systemDark = config.colorMode === 0;
+      },
+      onMemoryLevel: () => {}
+    });
+    const camera = this.store.lastCamera();
+    if (camera.saved) {
+      this.velaMap.jumpTo({ lat: camera.lat, lng: camera.lng }, camera.zoom);
+    }
+    this.applySettings();
+    this.velaMap.addListener(this.listener);
+    this.onIdle(this.velaMap.camera);
+    HomeShown.set(() => { this.applySettings(); this.updateScale(); });
+    if (this.settings.startView === 'here') {
+      this.openAtMe();
+    }
+  }
+
+  aboutToDisappear(): void {
+    this.velaMap.removeListener(this.listener);
+    HomeShown.set(null);
+  }
+
+  @Monitor('settings.mapLook', 'settings.theme', 'systemDark')
+  onLookChanged(): void {
+    this.applyLook();
+  }
+
+  @Monitor('settings.buildings3d')
+  onBuildingsChanged(): void {
+    this.velaMap.set3dBuildings(this.settings.buildings3d);
+  }
+
+  @Monitor('settings.keepNorthUp')
+  onRotateChanged(): void {
+    this.applySettings();
+  }
+
+  @Monitor('settings.units')
+  onUnitsChanged(): void {
+    this.updateScale();
+  }
+
+  private applyLook(): void {
+    const dark = this.store.isDark(this.systemDark);
+    this.velaMap.setLook(this.settings.mapLook as MapLook, dark);
+  }
+
+  private applySettings(): void {
+    this.applyLook();
+    this.velaMap.set3dBuildings(this.settings.buildings3d);
+    if (this.settings.keepNorthUp) {
+      this.velaMap.resetNorth();
+    }
+  }
+
+  private onIdle(camera: CameraState): void {
+    this.bearing = camera.bearing;
+    this.updateScale();
+    this.store.saveCamera(camera.lat, camera.lng, camera.zoom).catch((e: Error) => {
+      hilog.warn(0x0000, TAG, 'camera not saved: %{public}s', e.message);
+      this.toast($r('app.string.map_camera_not_saved'));
+    });
+  }
+
+  private updateScale(): void {
+    const mpv = this.velaMap.metersPerVp();
+    if (!(mpv > 0)) {
+      return;
+    }
+    const maxMeters = mpv * MAX_BAR_VP;
+    if (this.store.useImperial()) {
+      const maxFeet = maxMeters * FEET_PER_METER;
+      if (maxFeet < 5280) {
+        const feet = this.pickStep(FEET_STEPS, maxFeet);
+        this.scaleLabel = $r('app.string.map_scale_ft', String(feet));
+        this.scaleWidth = Math.max(8, feet / FEET_PER_METER / mpv);
+      } else {
+        const miles = this.pickStep(MILE_STEPS, maxMeters / METERS_PER_MILE);
+        this.scaleLabel = $r('app.string.map_scale_mi', String(miles));
+        this.scaleWidth = Math.max(8, miles * METERS_PER_MILE / mpv);
+      }
+    } else if (maxMeters < 1000) {
+      const meters = this.pickStep(METRIC_STEPS, maxMeters);
+      this.scaleLabel = $r('app.string.map_scale_m', String(meters));
+      this.scaleWidth = Math.max(8, meters / mpv);
+    } else {
+      const km = this.pickStep(METRIC_STEPS, maxMeters / 1000);
+      this.scaleLabel = $r('app.string.map_scale_km', String(km));
+      this.scaleWidth = Math.max(8, km * 1000 / mpv);
+    }
+  }
+
+  private pickStep(steps: number[], max: number): number {
+    let best = steps[0];
+    for (const s of steps) {
+      if (s <= max) {
+        best = s;
+      }
+    }
+    return best;
+  }
+
+  private onMapTap(tap: MapTap): void {
+    const feature: MapFeature | null = tap.feature;
+    if (feature === null) {
+      return;
+    }
+    if (feature.source === 'pin') {
+      const place = this.search.place(feature.id);
+      if (place !== null) {
+        this.pathStack.pushPathByName('Place', place.id);
+      }
+      return;
+    }
+    const place: Place = this.search.fromMapFeature(feature.name, feature.category, feature.lat, feature.lng);
+    this.pathStack.pushPathByName('Place', place.id);
+  }
+
+  private onMapLongPress(tap: MapTap): void {
+    const place: Place = this.search.dropPin(tap.lat, tap.lng);
+    this.pathStack.pushPathByName('Place', place.id);
+  }
+
+  private toast(message: Resource): void {
+    this.getUIContext().getPromptAction().showToast({ message: message });
+  }
+
+  private async hasPermission(): Promise<boolean> {
+    try {
+      const info = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION);
+      const atManager = abilityAccessCtrl.createAtManager();
+      const status = atManager.checkAccessTokenSync(info.appInfo.accessTokenId, PERMISSIONS[0]);
+      return status === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  private async currentFix(): Promise<geoLocationManager.Location> {
+    return geoLocationManager.getCurrentLocation({
+      priority: geoLocationManager.LocationRequestPriority.FIRST_FIX,
+      scenario: geoLocationManager.LocationRequestScenario.UNSET,
+      maxAccuracy: 0,
+      timeoutMs: 10000
+    });
+  }
+
+  private async openAtMe(): Promise<void> {
+    if (!(await this.hasPermission())) {
+      return;
+    }
+    try {
+      const fix = await this.currentFix();
+      this.search.setUserLocation(fix.latitude, fix.longitude);
+      this.velaMap.setUserLocation({ lat: fix.latitude, lng: fix.longitude }, fix.accuracy);
+      this.velaMap.jumpTo({ lat: fix.latitude, lng: fix.longitude }, 15);
+    } catch (e) {
+      hilog.info(0x0000, TAG, 'no fix at start');
+    }
+  }
+
+  private async locate(): Promise<void> {
+    try {
+      if (!(await this.hasPermission())) {
+        const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+        const result = await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(ctx, PERMISSIONS);
+        if (result.authResults.indexOf(abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED) < 0) {
+          this.toast($r('app.string.map_no_location'));
+          return;
+        }
+      }
+      const fix = await this.currentFix();
+      this.search.setUserLocation(fix.latitude, fix.longitude);
+      this.velaMap.setUserLocation({ lat: fix.latitude, lng: fix.longitude }, fix.accuracy);
+      this.velaMap.flyTo({ lat: fix.latitude, lng: fix.longitude }, 15);
+    } catch (e) {
+      hilog.info(0x0000, TAG, 'location unavailable');
+      this.toast($r('app.string.map_no_location'));
+    }
+  }
 
   build() {
-    Stack({ alignContent: Alignment.BottomEnd }) {
+    Stack({ alignContent: Alignment.TopStart }) {
+      MapView({ label: 'Map' })
+
+      Column({ space: Space.s }) {
+        Row() {
+          Row({ space: Space.m }) {
+            SymbolGlyph(Icons.search)
+              .fontSize(Size.icon)
+              .fontColor([AppColors.iconSecondary])
+            Text($r('app.string.map_search_hint'))
+              .fontSize(Type.body)
+              .fontColor(AppColors.textSecondary)
+              .layoutWeight(1)
+          }
+          .id('search_bar')
+          .layoutWeight(1)
+          .height(Size.button)
+          .padding({ left: Space.l })
+          .onClick(() => { this.pathStack.pushPathByName('Search', ''); })
+
+          Row() {
+            SymbolGlyph(Icons.bookmark).fontSize(Size.icon).fontColor([AppColors.icon])
+          }
+          .id('saved_button')
+          .width(Size.tap)
+          .height(Size.tap)
+          .justifyContent(FlexAlign.Center)
+          .accessibilityText($r('app.string.map_saved_places'))
+          .onClick(() => { this.pathStack.pushPathByName('Saved', ''); })
+
+          Row() {
+            SymbolGlyph(Icons.settings).fontSize(Size.icon).fontColor([AppColors.icon])
+          }
+          .id('settings_button')
+          .width(Size.tap)
+          .height(Size.tap)
+          .justifyContent(FlexAlign.Center)
+          .accessibilityText($r('app.string.map_settings'))
+          .onClick(() => { this.pathStack.pushPathByName('Settings', ''); })
+        }
+        .width('100%')
+        .height(Size.button)
+        .padding({ right: Space.s })
+        .borderRadius(Radius.pill)
+        .backgroundColor(AppColors.surface)
+        .shadow({ radius: 8, color: AppColors.divider, offsetY: 2 })
+
+        if (this.settings.categoryChips !== 'hidden') {
+          Scroll() {
+            Row({ space: Space.s }) {
+              ForEach(this.search.chipKinds(), (kind: string) => {
+                CategoryChip({
+                  kind: kind,
+                  label: this.search.categoryLabel(kind),
+                  onTap: () => {
+                    this.search.setCategory(kind);
+                    this.pathStack.pushPathByName('Results', '');
+                  }
+                })
+              }, (kind: string) => kind)
+            }
+            .padding({ top: Space.xs, bottom: Space.s })
+          }
+          .scrollable(ScrollDirection.Horizontal)
+          .scrollBar(BarState.Off)
+          .align(Alignment.Start)
+          .width('100%')
+        }
+
+        Row() {
+          Blank()
+          Column({ space: Space.s }) {
+            RoundMapButton({
+              symbol: Icons.gridView,
+              label: $r('app.string.map_layers'),
+              eid: 'layers_button',
+              onTap: () => { this.pathStack.pushPathByName('Layers', ''); }
+            })
+            if (this.bearing !== 0) {
+              RoundMapButton({
+                symbol: Icons.map,
+                label: $r('app.string.map_compass'),
+                eid: 'compass',
+                onTap: () => { this.velaMap.resetNorth(); }
+              })
+            }
+          }
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .padding({ left: Space.m, right: Space.m, top: Space.xxl + Space.m })
+
       Column() {
-        AppBar({ title: $r('app.string.title_Map'), showBack: false })
-        // TODO(factory): implement Map
-        Text('TODO(factory): implement Map')
+       Row() {
+        Column({ space: Space.xs }) {
+          ScaleBarView({ label: this.scaleLabel, barWidth: this.scaleWidth })
+          Text($r('app.string.map_credit'))
+            .id('map_credit')
+            .fontSize(Type.caption)
+            .fontColor(AppColors.textSecondary)
+            .constraintSize({ minHeight: 16 })
+        }
+        .alignItems(HorizontalAlign.Start)
+        .padding(Space.s)
+        .borderRadius(Radius.s)
+        .backgroundColor(AppColors.surface)
+        .margin({ left: Space.m, bottom: Space.l })
+        .hitTestBehavior(HitTestMode.None)
+        Blank()
+        RoundMapButton({
+          symbol: Icons.location,
+          label: $r('app.string.map_locate'),
+          eid: 'locate_button',
+          tint: AppColors.brand,
+          onTap: () => { this.locate(); }
+        })
+          .margin({ right: Space.m, bottom: Space.l })
+      }
+       .width('100%')
+       .alignItems(VerticalAlign.Bottom)
       }
       .width('100%')
       .height('100%')
+      .justifyContent(FlexAlign.End)
+      .hitTestBehavior(HitTestMode.Transparent)
     }
     .width('100%')
     .height('100%')

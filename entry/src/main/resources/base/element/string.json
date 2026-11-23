@@ -77,6 +77,58 @@
       "value": "About"
     },
     {
+      "name": "map_search_hint",
+      "value": "Search"
+    },
+    {
+      "name": "map_saved_places",
+      "value": "Saved places"
+    },
+    {
+      "name": "map_settings",
+      "value": "Settings"
+    },
+    {
+      "name": "map_layers",
+      "value": "Layers"
+    },
+    {
+      "name": "map_compass",
+      "value": "Compass"
+    },
+    {
+      "name": "map_locate",
+      "value": "Center on my location"
+    },
+    {
+      "name": "map_credit",
+      "value": "© OpenStreetMap"
+    },
+    {
+      "name": "map_no_location",
+      "value": "No location yet?"
+    },
+    {
+      "name": "map_camera_not_saved",
+      "value": "Couldn't remember where the map was."
+    },
+    {
+      "name": "map_scale_ft",
+      "value": "%s ft"
+    },
+    {
+      "name": "map_scale_mi",
+      "value": "%s mi"
+    },
+    {
+      "name": "map_scale_m",
+      "value": "%s m"
+    },
+    {
+      "name": "map_scale_km",
+      "value": "%s km"
+    },
+    {
       "name": "permission_reason_internet",
       "value": "Searches places and routes with OpenStreetMap services and loads the map."
     },
