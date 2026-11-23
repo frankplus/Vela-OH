@@ -49,6 +49,30 @@
       "value": "Results"
     },
     {
+      "name": "results_close_label",
+      "value": "Close search results"
+    },
+    {
+      "name": "results_search_this_area",
+      "value": "Search this area"
+    },
+    {
+      "name": "results_empty_text",
+      "value": "No results for \"%s\"."
+    },
+    {
+      "name": "results_error_text",
+      "value": "Couldn't search. Check your connection."
+    },
+    {
+      "name": "results_retry_label",
+      "value": "Retry"
+    },
+    {
+      "name": "results_loading_label",
+      "value": "Searching…"
+    },
+    {
       "name": "title_Place",
       "value": "Place"
     },
