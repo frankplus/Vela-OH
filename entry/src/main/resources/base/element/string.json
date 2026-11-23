@@ -663,6 +663,14 @@
     {
       "name": "directions_destination",
       "value": "Destination"
+    },
+    {
+      "name": "steps_close_label",
+      "value": "Close steps"
+    },
+    {
+      "name": "steps_summary_fmt",
+      "value": "%1$s · %2$s"
     }
   ]
 }
