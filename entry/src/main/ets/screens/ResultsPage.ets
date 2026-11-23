@@ -1,31 +1,227 @@
-// Screen "Results": A panel over the map (dialog-mode NavDestination, transparent outside the panel so the map still pans): a white panel at the bottom with rounded top corners, about half the screen. Its header: the query as the title (id results_title; for a chip its category name, e.g. Coffee) and a round close button (id results_close, accessibility text Close search results). Under it the results as cards (result_card_<i>): the name (result_name_<i>, bold), the category, the distance when known, the address. On open it runs SearchStore.runQuery(), puts a result pin for each on the map (setPins, kind result), sets the bottom inset to the panel's height and fits the camera to them above the panel. A card, or a tap on a pin, opens Place for it with its pin drawn selected. After the map was moved (onCameraIdle after a gesture) a pill Search this area (id search_this_area) floats above the panel and runs the query again for the view. While it runs, a progress indicator (id results_loading). Closing clears the pins and the inset.
-// Keep the root id 'page_Results', the pathStack consumer and this frame (Stack > Column > AppBar, then
-// the content): the factory's walker and the navigation host rely on them. A floating button and the kit's
-// overlay parts (ConfirmDialog, ContentDialog, BottomSheet, NavDrawer) go last in the Stack.
-// Push other screens with this.pathStack.pushPathByName(<name>, <string param>).
-import { AppColors } from '../theme/Theme';
-import { AppBar } from '../kit/Kit';
+// Screen "Results": a panel over the map with the results of SearchStore.runQuery(), pins on the map.
+import { AppColors, Radius, Size, Space, Type } from '../theme/Theme';
+import { IconButton, Icons, TextButton } from '../kit/Kit';
+import { SearchStore } from '../model/SearchStore';
+import { SettingsStore } from '../model/SettingsStore';
+import { Place } from '../model/Place';
+import { VelaMap, MapPin, MapTap, CameraState, MapListener, GeoPoint } from '../map/VelaMap';
+import { ResultCard } from '../components/results/ResultCard';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 
 @ComponentV2
 export struct ResultsPage {
   @Consumer('pathStack') pathStack: NavPathStack = new NavPathStack();
+  @Local places: Place[] = [];
+  @Local loading: boolean = true;
+  @Local failed: boolean = false;
+  @Local showArea: boolean = false;
+  @Local panelHeight: number = 0;
+  @Local titleText: ResourceStr = '';
+  @Local queryText: string = '';
+  private store: SearchStore = SearchStore.getInstance();
+  private settings: SettingsStore = SettingsStore.getInstance();
+  private map: VelaMap = VelaMap.shared();
+  private quietUntil: number = 0;
+  private ready: boolean = false;
+  private listener: MapListener = {
+    onTap: (tap: MapTap) => { this.onMapTap(tap); },
+    onCameraIdle: (camera: CameraState) => { this.onIdle(camera); }
+  };
+
+  aboutToAppear(): void {
+    this.map.addListener(this.listener);
+  }
+
+  aboutToDisappear(): void {
+    this.map.removeListener(this.listener);
+    this.map.setPins([]);
+    this.map.setInsets({ top: 0, bottom: 0, left: 0, right: 0 });
+  }
+
+  private onMapTap(tap: MapTap): void {
+    if (tap.feature !== null && tap.feature.source === 'pin') {
+      this.open(tap.feature.id);
+    }
+  }
+
+  private onIdle(camera: CameraState): void {
+    if (this.ready && !this.loading && Date.now() > this.quietUntil) {
+      this.showArea = true;
+    }
+  }
+
+  private open(id: string): void {
+    this.pathStack.pushPathByName('Place', id);
+  }
+
+  private applyPins(fit: boolean): void {
+    const pins: MapPin[] = [];
+    const points: GeoPoint[] = [];
+    for (const p of this.places) {
+      pins.push({ id: p.id, lat: p.lat, lng: p.lng, title: p.name, kind: 'result', selected: false });
+      points.push({ lat: p.lat, lng: p.lng });
+    }
+    this.map.setPins(pins);
+    hilog.info(0x0001, 'VelaResults', 'pins n=%{public}d', pins.length);
+    this.map.setInsets({ top: 0, bottom: this.panelHeight, left: 0, right: 0 });
+    if (fit && points.length > 0) {
+      this.quietUntil = Date.now() + 3000;
+      this.map.fitPoints(points, 16);
+    }
+  }
+
+  private async load(fit: boolean): Promise<void> {
+    this.loading = true;
+    this.failed = false;
+    this.showArea = false;
+    this.queryText = this.store.query();
+    this.titleText = this.store.isCategory() ? this.store.categoryLabel(this.store.categoryKind()) : this.queryText;
+    try {
+      this.places = await this.store.runQuery();
+      this.applyPins(fit);
+    } catch (e) {
+      hilog.error(0x0001, 'VelaResults', 'query failed: %{public}s', JSON.stringify(e));
+      this.failed = true;
+      this.places = [];
+    }
+    this.loading = false;
+    this.quietUntil = Date.now() + 3000;
+    this.ready = true;
+  }
+
+  private distanceText(p: Place): string {
+    const d: number = this.store.distanceMeters(p);
+    return d >= 0 ? this.settings.formatDistance(d) : '';
+  }
 
   build() {
     NavDestination() {
       Stack({ alignContent: Alignment.BottomEnd }) {
         Column() {
-          AppBar({ title: $r('app.string.title_Results'), onBack: () => { this.pathStack.pop(); } })
-          // TODO(factory): implement Results
-          Text('TODO(factory): implement Results')
+          Column() {
+            if (this.showArea) {
+              Button($r('app.string.results_search_this_area'))
+                .id('search_this_area')
+                .fontSize(Type.body)
+                .fontColor(AppColors.brand)
+                .backgroundColor(AppColors.surface)
+                .height(Size.tap)
+                .borderRadius(Radius.pill)
+                .shadow({ radius: 6, color: AppColors.scrim })
+                .margin({ bottom: Space.m })
+                .onClick(() => { this.load(false); })
+            }
+          }
+          .layoutWeight(1)
+          .width('100%')
+          .justifyContent(FlexAlign.End)
+          .hitTestBehavior(HitTestMode.Transparent)
+          Column() {
+            Row() {
+              Text(this.titleText)
+                .id('results_title')
+                .fontSize(Type.subtitle)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(AppColors.textPrimary)
+                .layoutWeight(1)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .constraintSize({ minHeight: 24 })
+              IconButton({
+                symbol: Icons.close, label: $r('app.string.results_close_label'), eid: 'results_close',
+                onTap: () => { this.pathStack.pop(); }
+              })
+            }
+            .width('100%')
+            .padding({ left: Space.l, right: Space.s, top: Space.s })
+            if (this.loading) {
+              Row({ space: Space.m }) {
+                LoadingProgress().id('results_loading').width(Size.icon).height(Size.icon).color(AppColors.brand)
+                Text($r('app.string.results_loading_label')).fontSize(Type.body).fontColor(AppColors.textSecondary)
+              }
+              .padding(Space.l)
+            } else if (this.failed) {
+              Column({ space: Space.s }) {
+                Text($r('app.string.results_error_text'))
+                  .id('results_error')
+                  .fontSize(Type.body)
+                  .fontColor(AppColors.textPrimary)
+                  .width('100%')
+                  .constraintSize({ minHeight: 24 })
+                TextButton({
+                  label: $r('app.string.results_retry_label'), eid: 'results_retry',
+                  onTap: () => { this.load(true); }
+                })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .padding(Space.l)
+              .width('100%')
+            } else if (this.places.length === 0) {
+              Text($r('app.string.results_empty_text', this.queryText))
+                .id('results_empty')
+                .fontSize(Type.body)
+                .fontColor(AppColors.textSecondary)
+                .width('100%')
+                .padding(Space.l)
+                .constraintSize({ minHeight: 24 })
+            } else {
+              List({ space: Space.s }) {
+                Repeat<Place>(this.places)
+                  .each((ri: RepeatItem<Place>) => {
+                    ListItem() {
+                      ResultCard({
+                        index: ri.index,
+                        name: ri.item.name,
+                        category: ri.item.category,
+                        distance: this.distanceText(ri.item),
+                        address: ri.item.address,
+                        onTap: () => { this.open(ri.item.id); }
+                      })
+                    }
+                  })
+                  .key((item: Place) => `${item.id}_${item.name}`)
+                  .virtualScroll()
+              }
+              .id('results_list')
+              .width('100%')
+              .layoutWeight(1)
+              .padding({ left: Space.l, right: Space.l, bottom: Space.l })
+            }
+          }
+          .width('100%')
+          .height('50%')
+          .backgroundColor(AppColors.surface)
+          .borderRadius({ topLeft: Radius.l, topRight: Radius.l })
+          .shadow({ radius: 12, color: AppColors.scrim })
+          .onAreaChange((o: Area, n: Area) => {
+            const h: number = Number(n.height);
+            if (h > 0 && Math.abs(h - this.panelHeight) > 1) {
+              this.panelHeight = h;
+              this.map.setInsets({ top: 0, bottom: h, left: 0, right: 0 });
+            }
+          })
         }
         .width('100%')
         .height('100%')
+        .hitTestBehavior(HitTestMode.Transparent)
+
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(AppColors.background)
+      .hitTestBehavior(HitTestMode.Transparent)
+      .id('results_root')
     }
+    .mode(NavDestinationMode.DIALOG)
     .hideTitleBar(true)
+    .backgroundColor(Color.Transparent)
+    .hitTestBehavior(HitTestMode.Transparent)
+    .onReady(() => { this.load(true); })
+    .onShown(() => {
+      if (this.ready && !this.loading && !this.failed) {
+        this.places = this.store.results();
+        this.applyPins(false);
+      }
+    })
     .id('page_Results')
   }
 }
