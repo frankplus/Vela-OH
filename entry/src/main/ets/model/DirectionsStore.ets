@@ -163,7 +163,7 @@ export class DirectionsStore {
   }
 
   private osrmUrl(mode: string, f: Place, t: Place): string {
-    const profile = mode === 'walk' ? 'routed-foot/route/v1/foot' : (mode === 'bike' ? 'routed-bike/route/v1/bike' : 'routed-car/route/v1/driving');
+    const profile = mode === 'walk' ? 'routed-foot/route/v1/driving' : (mode === 'bike' ? 'routed-bike/route/v1/driving' : 'routed-car/route/v1/driving');
     return `https://routing.openstreetmap.de/${profile}/${f.lng},${f.lat};${t.lng},${t.lat}?overview=full&geometries=polyline6&steps=true&alternatives=3`;
   }
 
