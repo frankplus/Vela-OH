@@ -3,9 +3,11 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { uiObserver } from '@kit.ArkUI';
 import type { common } from '@kit.AbilityKit';
-import { AppColors, Radius, Size, Space, Type } from '../theme/Theme';
-import { IconButton, Icons, PrimaryButton, SecondaryButton } from '../kit/Kit';
+import { AppColors, Radius, Space, Type } from '../theme/Theme';
+import { Icons } from '../kit/Kit';
 import { PlaceInfoRow } from '../components/place/PlaceInfoRow';
+import { PlaceHeader } from '../components/place/PlaceHeader';
+import { PlaceActions } from '../components/place/PlaceActions';
 import { Place } from '../model/Place';
 import { SearchStore } from '../model/SearchStore';
 import { SavedStore } from '../model/SavedStore';
@@ -225,53 +227,21 @@ export struct PlacePage {
       Stack({ alignContent: Alignment.Bottom }) {
         Scroll() {
           Column() {
-            Row({ space: Space.s }) {
-              Text(this.place !== null && this.place.name.length > 0 ? this.place.name : $r('app.string.place_dropped_pin'))
-                .id('place_name')
-                .layoutWeight(1)
-                .fontSize(Type.title)
-                .fontWeight(FontWeight.Bold)
-                .maxLines(2)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .fontColor(AppColors.textPrimary)
-                .constraintSize({ minHeight: 24 })
-              Column() {
-                IconButton({
-                  symbol: this.saved ? Icons.bookmarkFilled : Icons.bookmark,
-                  label: this.saved ? $r('app.string.place_saved') : $r('app.string.place_save'),
-                  eid: 'place_save',
-                  tint: this.saved ? AppColors.brand : AppColors.icon,
-                  onTap: () => {
-                    if (this.place !== null) {
-                      this.toggleSave(this.place);
-                    }
-                  }
-                })
-                Text(this.saved ? $r('app.string.place_saved') : $r('app.string.place_save'))
-                  .id('place_save_label')
-                  .fontSize(Type.caption)
-                  .fontColor(AppColors.textSecondary)
-                  .constraintSize({ minHeight: 16 })
-              }
-              IconButton({
-                symbol: Icons.share,
-                label: $r('app.string.place_share'),
-                eid: 'place_share',
-                onTap: () => {
-                  if (this.place !== null) {
-                    this.share(this.place);
-                  }
+            PlaceHeader({
+              name: this.place !== null && this.place.name.length > 0 ? this.place.name : $r('app.string.place_dropped_pin'),
+              saved: this.saved,
+              onSave: () => {
+                if (this.place !== null) {
+                  this.toggleSave(this.place);
                 }
-              })
-              IconButton({
-                symbol: Icons.close,
-                label: $r('app.string.place_close'),
-                eid: 'place_close',
-                onTap: () => { this.closePanel(); }
-              })
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Top)
+              },
+              onShare: () => {
+                if (this.place !== null) {
+                  this.share(this.place);
+                }
+              },
+              onClose: () => { this.closePanel(); }
+            })
 
             if (this.hasCategoryLine()) {
               Text(this.categoryLine())
@@ -282,46 +252,27 @@ export struct PlacePage {
                 .constraintSize({ minHeight: 24 })
             }
 
-            Row({ space: Space.s }) {
-              PrimaryButton({
-                label: $r('app.string.place_directions'),
-                eid: 'place_directions',
-                fill: false,
-                onTap: () => {
-                  if (this.place !== null) {
-                    DirectionsStore.getInstance().setTo(this.place.id);
-                  }
-                  this.covered = true;
-                  this.pathStack.pushPathByName('Directions', '');
+            PlaceActions({
+              hasPhone: this.place !== null && this.place.phone.length > 0,
+              hasWebsite: this.place !== null && this.place.website.length > 0,
+              onDirections: () => {
+                if (this.place !== null) {
+                  DirectionsStore.getInstance().setTo(this.place.id);
                 }
-              })
-              if (this.place !== null && this.place.phone.length > 0) {
-                SecondaryButton({
-                  label: $r('app.string.place_call'),
-                  eid: 'place_call',
-                  fill: false,
-                  onTap: () => {
-                    if (this.place !== null) {
-                      this.openUri('ohos.want.action.dial', `tel:${this.place.phone}`);
-                    }
-                  }
-                })
+                this.covered = true;
+                this.pathStack.pushPathByName('Directions', '');
+              },
+              onCall: () => {
+                if (this.place !== null) {
+                  this.openUri('ohos.want.action.dial', `tel:${this.place.phone}`);
+                }
+              },
+              onWebsite: () => {
+                if (this.place !== null) {
+                  this.openUri('ohos.want.action.viewData', this.place.website);
+                }
               }
-              if (this.place !== null && this.place.website.length > 0) {
-                SecondaryButton({
-                  label: $r('app.string.place_website'),
-                  eid: 'place_website',
-                  fill: false,
-                  onTap: () => {
-                    if (this.place !== null) {
-                      this.openUri('ohos.want.action.viewData', this.place.website);
-                    }
-                  }
-                })
-              }
-            }
-            .width('100%')
-            .margin({ top: Space.m, bottom: Space.s })
+            })
 
             if (this.place !== null && this.place.address.length > 0) {
               PlaceInfoRow({
@@ -358,7 +309,7 @@ export struct PlacePage {
               }
             })
             PlaceInfoRow({
-              symbol: Icons.folder,
+              symbol: Icons.bag,
               text: $r('app.string.place_set_work'),
               eid: 'place_set_work',
               brand: true,
