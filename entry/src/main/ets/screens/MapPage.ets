@@ -280,7 +280,7 @@ export struct MapPage {
         .height(Size.button)
         .padding({ right: Space.s })
         .borderRadius(Radius.pill)
-        .backgroundColor(AppColors.surface)
+        .backgroundColor($r('app.color.map_overlay_surface'))
         .shadow({ radius: 8, color: AppColors.divider, offsetY: 2 })
 
         if (this.settings.categoryChips !== 'hidden') {
@@ -342,7 +342,7 @@ export struct MapPage {
         .alignItems(HorizontalAlign.Start)
         .padding(Space.s)
         .borderRadius(Radius.s)
-        .backgroundColor(AppColors.surface)
+        .backgroundColor($r('app.color.map_overlay_surface'))
         .margin({ left: Space.m, bottom: Space.l })
         .hitTestBehavior(HitTestMode.None)
         Blank()

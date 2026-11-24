@@ -83,6 +83,14 @@
     {
       "name": "layers_panel",
       "value": "#FFFFFF"
+    },
+    {
+      "name": "map_overlay_surface",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "map_chip_surface",
+      "value": "#F3F4F5"
     }
   ]
 }
