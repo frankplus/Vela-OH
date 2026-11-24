@@ -91,6 +91,10 @@
     {
       "name": "map_chip_surface",
       "value": "#2B2E31"
+    },
+    {
+      "name": "steps_panel",
+      "value": "#1E2022"
     }
   ]
 }
