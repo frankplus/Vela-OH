@@ -20,7 +20,28 @@ export struct PlacePage {
   @Local place: Place | null = null;
   @Local saved: boolean = false;
   @Local panelHeight: number = 0;
+  @Local covered: boolean = false;
   private described: boolean = false;
+
+  private describeWithRetry(id: string, attempt: number): void {
+    SearchStore.getInstance().describe(id).then((q: Place | null) => {
+      if (q !== null && q.address.length > 0) {
+        this.place = q;
+        this.applyMap(q);
+        HistoryStore.getInstance().addPlace(q).catch((e: Error) => {
+          hilog.error(0x0001, 'Place', 'history failed: %{public}s', e.message);
+          this.toast($r('app.string.place_action_failed'));
+        });
+      } else if (attempt < 4) {
+        setTimeout(() => { this.describeWithRetry(id, attempt + 1); }, 1500);
+      }
+    }).catch((e: Error) => {
+      hilog.error(0x0001, 'Place', 'describe failed: %{public}s', e.message);
+      if (attempt < 4) {
+        setTimeout(() => { this.describeWithRetry(id, attempt + 1); }, 1500);
+      }
+    });
+  }
 
   private load(): void {
     const p: Place | null = SearchStore.getInstance().place(this.routeParam);
@@ -36,19 +57,7 @@ export struct PlacePage {
     });
     if (p.address.length === 0 && !this.described) {
       this.described = true;
-      SearchStore.getInstance().describe(p.id).then((q: Place | null) => {
-        if (q !== null) {
-          this.place = q;
-          this.applyMap(q);
-          HistoryStore.getInstance().addPlace(q).catch((e: Error) => {
-            hilog.error(0x0001, 'Place', 'history failed: %{public}s', e.message);
-            this.toast($r('app.string.place_action_failed'));
-          });
-        }
-      }).catch((e: Error) => {
-        hilog.error(0x0001, 'Place', 'describe failed: %{public}s', e.message);
-        this.toast($r('app.string.place_action_failed'));
-      });
+      this.describeWithRetry(p.id, 1);
     }
   }
 
@@ -173,7 +182,10 @@ export struct PlacePage {
               Text(this.place !== null && this.place.name.length > 0 ? this.place.name : $r('app.string.place_dropped_pin'))
                 .id('place_name')
                 .layoutWeight(1)
-                .fontSize(Type.display)
+                .fontSize(Type.title)
+                .fontWeight(FontWeight.Bold)
+                .maxLines(2)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .fontColor(AppColors.textPrimary)
                 .constraintSize({ minHeight: 24 })
               Column() {
@@ -321,7 +333,8 @@ export struct PlacePage {
         .align(Alignment.Top)
         .width('100%')
         .constraintSize({ maxHeight: '85%' })
-        .backgroundColor(AppColors.surface)
+        .backgroundColor($r('app.color.place_panel_fill'))
+        .visibility(this.covered ? Visibility.Hidden : Visibility.Visible)
         .borderRadius({ topLeft: Radius.l, topRight: Radius.l })
         .onAreaChange((oldValue: Area, newValue: Area) => {
           const h = Number(newValue.height);
@@ -346,7 +359,11 @@ export struct PlacePage {
       this.routeParam = ctx.pathInfo.param as string;
       this.load();
     })
+    .onHidden(() => {
+      this.covered = true;
+    })
     .onShown(() => {
+      this.covered = false;
       if (this.routeParam.length > 0) {
         this.load();
       }
