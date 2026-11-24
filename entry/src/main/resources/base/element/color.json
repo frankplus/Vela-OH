@@ -83,6 +83,10 @@
     {
       "name": "steps_panel",
       "value": "#FFFFFF"
+    },
+    {
+      "name": "layers_panel",
+      "value": "#FFFFFF"
     }
   ]
 }
