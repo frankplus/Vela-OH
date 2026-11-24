@@ -721,6 +721,14 @@
       "value": "More options"
     },
     {
+      "name": "saved_more_home",
+      "value": "Home options"
+    },
+    {
+      "name": "saved_more_work",
+      "value": "Work options"
+    },
+    {
       "name": "saved_failed",
       "value": "Couldn't update. Try again."
     },
