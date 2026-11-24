@@ -1,6 +1,6 @@
 // Screen "Saved": Home and Work, saved places and recent places.
 import { AppColors, Radius, Space, Type } from '../theme/Theme';
-import { AppBar, Icons, SectionHeader } from '../kit/Kit';
+import { AppBar, EmptyState, Icons, SectionHeader } from '../kit/Kit';
 import { SavedRow } from '../components/saved/SavedRow';
 import { SlotRow } from '../components/saved/SlotRow';
 import { SavedStore } from '../model/SavedStore';
@@ -116,14 +116,16 @@ export struct SavedPage {
 
               SectionHeader({ title: $r('app.string.saved_section_saved') })
               if (this.saved.length === 0) {
-                Text($r('app.string.saved_none'))
-                  .id('empty_state')
-                  .fontSize(Type.body)
-                  .fontColor(AppColors.textSecondary)
-                  .width('100%')
-                  .textAlign(TextAlign.Center)
-                  .constraintSize({ minHeight: 48 })
-                  .padding({ top: Space.m, bottom: Space.m })
+                Column() {
+                  EmptyState({
+                    symbol: Icons.bookmark,
+                    title: $r('app.string.saved_none'),
+                    message: $r('app.string.saved_none_hint'),
+                    eid: 'empty_state'
+                  })
+                }
+                .width('100%')
+                .height(240)
               } else {
                 Column() {
                   ForEach(this.saved, (item: SavedPlace, index: number) => {

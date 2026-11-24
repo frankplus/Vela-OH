@@ -713,6 +713,10 @@
       "value": "Recent"
     },
     {
+      "name": "saved_none_hint",
+      "value": "Save a place from its panel."
+    },
+    {
       "name": "saved_none",
       "value": "No saved places yet"
     },
