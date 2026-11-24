@@ -105,7 +105,7 @@ export struct LayersPage {
             .margin({ top: Space.l, bottom: Space.s })
           Row() {
             Column({ space: Space.xs }) {
-              SymbolGlyph(Icons.gridView)
+              SymbolGlyph(Icons.home)
                 .fontSize(Space.xl)
                 .fontColor([this.buildings ? AppColors.brand : AppColors.iconSecondary])
               Text($r('app.string.layers_3d_buildings'))
@@ -124,7 +124,7 @@ export struct LayersPage {
         }
         .width('100%')
         .padding({ left: Space.l, right: Space.l, top: Space.s, bottom: Space.xl })
-        .backgroundColor(AppColors.surface)
+        .backgroundColor($r('app.color.layers_panel'))
         .borderRadius({ topLeft: Radius.l, topRight: Radius.l })
         .alignItems(HorizontalAlign.Start)
       }
