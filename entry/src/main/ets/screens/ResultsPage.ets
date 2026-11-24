@@ -238,9 +238,11 @@ export struct ResultsPage {
           }
           .width('100%')
           .constraintSize({
-            minHeight: (!this.loading && !this.failed && this.places.length > 0) ? '50%' : 0,
+            minHeight: '50%',
             maxHeight: '50%'
           })
+          .justifyContent(FlexAlign.Start)
+          .zIndex(10)
           .backgroundColor(AppColors.surface)
           .borderRadius({ topLeft: Radius.l, topRight: Radius.l })
           .shadow({ radius: 12, color: AppColors.scrim })
