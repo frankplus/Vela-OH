@@ -29,6 +29,7 @@ import {
   RenderedFeature,
   SourceFeature,
 } from '@maplibre/native-ffi';
+import { GeoPoint, PinKind, MapPin, RouteLine, MapFeature, MapTap, CameraState, Insets, MapListener } from './MapTypes';
 import { MapController } from './MapController';
 import { UserMoveTracker } from './MapLogic';
 import { B3D_TILT_OFF, B3D_TILT_ON, BUILDINGS_3D, hx, isDarkLook, loadStyle, MapLook, styleUrlOf } from './MapStyle';
@@ -36,85 +37,7 @@ import { B3D_TILT_OFF, B3D_TILT_ON, BUILDINGS_3D, hx, isDarkLook, loadStyle, Map
 const TAG = 'VelaMap';
 const DOMAIN = 0x0000;
 
-export interface GeoPoint {
-  lat: number;
-  lng: number;
-}
-
-/** What a pin stands for; it decides the pin's color. */
-export type PinKind = 'result' | 'place' | 'start' | 'stop' | 'saved' | 'dropped';
-
-export interface MapPin {
-  /** Unique among the pins shown; a tap on the pin reports it. */
-  id: string;
-  lat: number;
-  lng: number;
-  /** The label under the pin; empty for none. */
-  title: string;
-  kind: PinKind;
-  /** Drawn larger, its label always shown. */
-  selected: boolean;
-}
-
-export interface RouteLine {
-  id: string;
-  /** The line, in order, at least two points. */
-  points: GeoPoint[];
-  /** The route in use is blue and on top; the others are grey alternates. */
-  selected: boolean;
-}
-
-/** Something drawn on the map under a tap: a place of the basemap, or one of the pins. */
-export interface MapFeature {
-  /** 'pin' for one of setPins' pins, 'basemap' for a place the map draws. */
-  source: string;
-  /** The pin's id; the basemap feature's id (OpenStreetMap), or '' when it has none. */
-  id: string;
-  name: string;
-  /** The basemap's class and subclass of the place ("cafe", "shop"), '' for a pin. */
-  category: string;
-  lat: number;
-  lng: number;
-}
-
-export interface MapTap {
-  lat: number;
-  lng: number;
-  /** The point on the MapView, in vp. */
-  x: number;
-  y: number;
-  /** What was drawn there, or null; always null for a long press. */
-  feature: MapFeature | null;
-}
-
-export interface CameraState {
-  lat: number;
-  lng: number;
-  zoom: number;
-  /** Degrees clockwise from north: 0 when north is up. */
-  bearing: number;
-  /** Degrees of tilt: 0 when flat. */
-  pitch: number;
-}
-
-export interface Insets {
-  top: number;
-  bottom: number;
-  left: number;
-  right: number;
-}
-
-/** What a screen hears from the map. Every member is optional. */
-export interface MapListener {
-  /** A single tap on the map. */
-  onTap?: (tap: MapTap) => void;
-  /** A long press: Vela drops a pin there. */
-  onLongPress?: (tap: MapTap) => void;
-  /** The camera came to rest after moving (a gesture, an animation or a command). */
-  onCameraIdle?: (camera: CameraState) => void;
-  /** The user's gesture began moving the camera (not a move asked for by code); once per move. */
-  onCameraMoveByUser?: () => void;
-}
+export type { GeoPoint, PinKind, MapPin, RouteLine, MapFeature, MapTap, CameraState, Insets, MapListener } from './MapTypes';
 
 type Json = Record<string, Object>;
 
