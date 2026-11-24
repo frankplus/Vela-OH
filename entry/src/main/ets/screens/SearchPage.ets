@@ -402,7 +402,7 @@ export struct SearchPage {
           .id('search_empty_hint')
           .width('100%')
           .constraintSize({ minHeight: 24 })
-          .padding({ left: Space.l, right: Space.l, top: Space.l })
+          .padding({ left: Space.l + Size.icon + Space.l, right: Space.l, top: Space.l })
           .fontSize(Type.body)
           .fontColor(AppColors.textSecondary)
       }
