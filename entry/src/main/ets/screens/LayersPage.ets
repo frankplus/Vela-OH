@@ -105,7 +105,7 @@ export struct LayersPage {
             .margin({ top: Space.l, bottom: Space.s })
           Row() {
             Column({ space: Space.xs }) {
-              SymbolGlyph(Icons.home)
+              SymbolGlyph(Icons.gridView)
                 .fontSize(Space.xl)
                 .fontColor([this.buildings ? AppColors.brand : AppColors.iconSecondary])
               Text($r('app.string.layers_3d_buildings'))
@@ -127,6 +127,9 @@ export struct LayersPage {
         .backgroundColor($r('app.color.layers_panel'))
         .borderRadius({ topLeft: Radius.l, topRight: Radius.l })
         .alignItems(HorizontalAlign.Start)
+        .onAreaChange((o: Area, n: Area) => {
+          VelaMap.shared().setInsets({ top: 0, bottom: Number(n.height), left: 0, right: 0 });
+        })
       }
       .width('100%')
       .height('100%')
@@ -135,7 +138,11 @@ export struct LayersPage {
     .hideTitleBar(true)
     .mode(NavDestinationMode.DIALOG)
     .hitTestBehavior(HitTestMode.Transparent)
+    .backgroundColor(Color.Transparent)
     .onShown(() => { this.reload(); })
+    .onDisAppear(() => {
+      VelaMap.shared().setInsets({ top: 0, bottom: 0, left: 0, right: 0 });
+    })
     .id('page_Layers')
   }
 }
