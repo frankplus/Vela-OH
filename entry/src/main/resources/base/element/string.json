@@ -633,6 +633,10 @@
       "value": "%1$s (%2$s)"
     },
     {
+      "name": "directions_hours_minutes",
+      "value": "%1$d h %2$d min"
+    },
+    {
       "name": "directions_dash",
       "value": "–"
     },

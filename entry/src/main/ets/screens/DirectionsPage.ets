@@ -101,7 +101,7 @@ export struct DirectionsPage {
     const next: string[] = [];
     for (const m of MODES) {
       const d: number = this.dirs.modeDuration(m);
-      next.push(d >= 0 ? this.settings.formatDuration(d) : '');
+      next.push(d >= 0 ? this.durText(d) : '');
     }
     this.times = next;
     this.drawMap();
@@ -152,14 +152,45 @@ export struct DirectionsPage {
     VelaMap.shared().setInsets({ top: this.topH, bottom: this.bottomH, left: 0, right: 0 });
   }
 
+  // A dialog destination leaves the page under it drawn: Place's panel would sit behind this one. Place leaves the
+  // stack while Directions is open and comes back, for the same destination, when Directions closes.
+  private hidePlace(): void {
+    const names: string[] = this.pathStack.getAllPathName();
+    if (names.indexOf('Place') >= 0) {
+      this.pathStack.removeByName('Place');
+    }
+  }
+
   private closeAll(): void {
     const map: VelaMap = VelaMap.shared();
+    const to: Place | null = this.dirs.to();
     this.token++;
     map.setRoutes([]);
     map.setPins([]);
     map.setInsets({ top: 0, bottom: 0, left: 0, right: 0 });
     this.dirs.clear();
-    this.pathStack.pop();
+    if (to !== null && SearchStore.getInstance().place(to.id) !== null) {
+      this.pathStack.replacePathByName('Place', to.id);
+    } else {
+      this.pathStack.pop();
+    }
+  }
+
+  // The duration as the screen shows it: whole hours keep their minutes ("2 h 0 min"), so every time reads alike.
+  private durText(seconds: number): string {
+    if (seconds < 3600) {
+      return this.settings.formatDuration(seconds);
+    }
+    const total: number = Math.round(seconds / 60);
+    const h: number = Math.floor(total / 60);
+    const m: number = total % 60;
+    try {
+      const ctx: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      return ctx.resourceManager.getStringByNameSync('directions_hours_minutes', h, m);
+    } catch (e) {
+      hilog.error(0x0001, 'VelaRoute', 'duration format failed: %{public}s', (e as Error).message);
+      return this.settings.formatDuration(seconds);
+    }
   }
 
   private pick(target: string): void {
@@ -213,7 +244,7 @@ export struct DirectionsPage {
   }
 
   private routeTime(r: Route): string {
-    return this.settings.formatDuration(r.durationS);
+    return this.durText(r.durationS);
   }
 
   @Builder
@@ -271,15 +302,13 @@ export struct DirectionsPage {
         SymbolGlyph(m === 'drive' ? Icons.car : (m === 'walk' ? Icons.person : Icons.location))
           .fontSize(Size.icon)
           .fontColor([this.mode === m ? AppColors.brand : AppColors.iconSecondary])
-        Text(this.times[idx])
+        Text(this.times[idx].length > 0 ? this.times[idx] : $r('app.string.directions_dash'))
           .id(timeId)
           .fontSize(Type.secondary)
-          .fontColor(this.mode === m ? AppColors.brand : AppColors.textSecondary)
+          .fontColor(this.mode === m ? AppColors.brand :
+            (this.times[idx].length > 0 ? AppColors.textSecondary : AppColors.textTertiary))
           .constraintSize({ minWidth: Size.icon, minHeight: Space.l })
           .textAlign(TextAlign.Center)
-        if (this.times[idx].length === 0) {
-          Text($r('app.string.directions_dash')).fontSize(Type.secondary).fontColor(AppColors.textTertiary)
-        }
       }
       .height(Size.button)
       .justifyContent(FlexAlign.Center)
@@ -287,6 +316,8 @@ export struct DirectionsPage {
     }
     .id(id)
     .layoutWeight(1)
+    .accessibilityText(m === 'walk' ? $r('app.string.directions_walk') :
+      (m === 'bike' ? $r('app.string.directions_bike') : $r('app.string.directions_drive')))
     .onClick(() => { this.chooseMode(m); })
   }
 
@@ -470,11 +501,15 @@ export struct DirectionsPage {
     .mode(NavDestinationMode.DIALOG)
     .hideTitleBar(true)
     .hitTestBehavior(HitTestMode.Transparent)
+    .backgroundColor(Color.Transparent)
     .id('page_Directions')
     .onReady((ctx: NavDestinationContext) => {
       this.routeParam = ctx.pathInfo.param as string;
     })
-    .onShown(() => { this.reload(); })
+    .onShown(() => {
+      this.hidePlace();
+      this.reload();
+    })
     .onBackPressed(() => {
       this.closeAll();
       return true;
