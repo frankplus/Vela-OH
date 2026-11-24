@@ -95,9 +95,15 @@ export struct MapPage {
     this.velaMap.setLook(this.settings.mapLook as MapLook, dark);
   }
 
+  private mapLabel(): string {
+    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    return ctx.resourceManager.getStringByNameSync('title_Map');
+  }
+
   private applySettings(): void {
     this.applyLook();
     this.velaMap.set3dBuildings(this.settings.buildings3d);
+    this.velaMap.setRotateEnabled(!this.settings.keepNorthUp);
     if (this.settings.keepNorthUp) {
       this.velaMap.resetNorth();
     }
@@ -231,7 +237,7 @@ export struct MapPage {
 
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
-      MapView({ label: 'Map' })
+      MapView({ label: this.mapLabel() })
 
       Column({ space: Space.s }) {
         Row() {
@@ -291,7 +297,7 @@ export struct MapPage {
                 })
               }, (kind: string) => kind)
             }
-            .padding({ top: Space.xs, bottom: Space.s })
+            .padding({ top: Space.xs, bottom: Space.s, right: Space.xl })
           }
           .scrollable(ScrollDirection.Horizontal)
           .scrollBar(BarState.Off)
