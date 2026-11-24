@@ -5,6 +5,7 @@ import { DirectionsStore } from '../model/DirectionsStore';
 import { SettingsStore } from '../model/SettingsStore';
 import { RouteStep } from '../model/RouteStep';
 import { VelaMap } from '../map/VelaMap';
+import type { common } from '@kit.AbilityKit';
 
 @ComponentV2
 export struct StepsPage {
@@ -17,7 +18,7 @@ export struct StepsPage {
   private symbolFor(step: RouteStep): Resource {
     const t = step.maneuverType.toLowerCase();
     const m = step.modifier.toLowerCase();
-    if (t === 'depart' || t.indexOf('start') >= 0) {
+    if (step.index === 0 || t === 'depart' || t.indexOf('start') >= 0) {
       return Icons.forward;
     }
     if (t === 'arrive' || t.indexOf('destination') >= 0) {
@@ -40,7 +41,7 @@ export struct StepsPage {
   private angleFor(step: RouteStep): number {
     const t = step.maneuverType.toLowerCase();
     const m = step.modifier.toLowerCase();
-    if (t === 'depart' || t.indexOf('start') >= 0) {
+    if (step.index === 0 || t === 'depart' || t.indexOf('start') >= 0) {
       return -90;
     }
     if (t === 'arrive' || t.indexOf('destination') >= 0 ||
@@ -76,9 +77,25 @@ export struct StepsPage {
     this.steps = store.steps().slice();
     const route = store.selected();
     if (route !== null) {
-      this.summary = `${settings.formatDuration(route.durationS)} · ${settings.formatDistance(route.distanceM)}`;
+      this.summary = `${this.durText(route.durationS)} · ${settings.formatDistance(route.distanceM)}`;
     } else {
       this.summary = '';
+    }
+  }
+
+  private durText(seconds: number): string {
+    const settings = SettingsStore.getInstance();
+    if (seconds < 3600) {
+      return settings.formatDuration(seconds);
+    }
+    const total: number = Math.round(seconds / 60);
+    const h: number = Math.floor(total / 60);
+    const m: number = total % 60;
+    try {
+      const ctx: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      return ctx.resourceManager.getStringByNameSync('directions_hours_minutes', h, m);
+    } catch (e) {
+      return settings.formatDuration(seconds);
     }
   }
 
@@ -173,6 +190,7 @@ export struct StepsPage {
           }
           .layoutWeight(6)
           .width('100%')
+          .padding({ bottom: Space.xl })
           .backgroundColor($r('app.color.steps_panel'))
           .shadow({ radius: Space.l, color: AppColors.scrim, offsetY: -2 })
           .borderRadius({ topLeft: Radius.l, topRight: Radius.l })
