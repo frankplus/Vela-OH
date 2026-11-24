@@ -2,6 +2,7 @@
 // bottom, the map visible between them. The trip lives in DirectionsStore.
 import { AppColors, Radius, Size, Space, Type } from '../theme/Theme';
 import { ContentDialog, IconButton, Icons, SecondaryButton, TextButton, ToggleRow } from '../kit/Kit';
+import { FromToCard } from '../components/directions/FromToCard';
 import { DirectionsStore } from '../model/DirectionsStore';
 import { SearchStore } from '../model/SearchStore';
 import { SettingsStore } from '../model/SettingsStore';
@@ -159,6 +160,9 @@ export struct DirectionsPage {
     if (names.indexOf('Place') >= 0) {
       this.pathStack.removeByName('Place');
     }
+    if (names.indexOf('Results') >= 0) {
+      this.pathStack.removeByName('Results');
+    }
   }
 
   private closeAll(): void {
@@ -245,54 +249,6 @@ export struct DirectionsPage {
 
   private routeTime(r: Route): string {
     return this.durText(r.durationS);
-  }
-
-  @Builder
-  fromToCard() {
-    Row({ space: Space.s }) {
-      IconButton({ symbol: Icons.back, label: $r('app.string.directions_back_label'), eid: 'directions_back',
-        onTap: () => { this.closeAll(); } })
-      Column() {
-        Row({ space: Space.s }) {
-          SymbolGlyph(Icons.circle).fontSize(Size.icon).fontColor([AppColors.brand])
-          Text(this.fromText)
-            .id('directions_from')
-            .layoutWeight(1)
-            .height(Size.button)
-            .fontSize(Type.body)
-            .fontColor(this.noStart ? AppColors.textTertiary : AppColors.textPrimary)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .onClick(() => { this.pick('from'); })
-        }
-        .width('100%')
-        Row({ space: Space.s }) {
-          SymbolGlyph(Icons.location).fontSize(Size.icon).fontColor([AppColors.danger])
-          Text(this.toText)
-            .id('directions_to')
-            .layoutWeight(1)
-            .height(Size.button)
-            .fontSize(Type.body)
-            .fontColor(AppColors.textPrimary)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .onClick(() => { this.pick('to'); })
-        }
-        .width('100%')
-      }
-      .layoutWeight(1)
-      IconButton({ symbol: $r('sys.symbol.swap'), label: $r('app.string.directions_swap_label'), eid: 'directions_swap',
-        onTap: () => { this.swap(); } })
-    }
-    .width('100%')
-    .padding(Space.s)
-    .backgroundColor($r('app.color.directions_fill'))
-    .borderRadius(Radius.l)
-    .shadow({ radius: Space.s, color: AppColors.scrim })
-    .onAreaChange((o: Area, n: Area) => {
-      this.topH = Number(n.height);
-      this.applyInsets();
-    })
   }
 
   @Builder
@@ -471,7 +427,19 @@ export struct DirectionsPage {
     NavDestination() {
       Stack({ alignContent: Alignment.Bottom }) {
         Column({ space: Space.s }) {
-          this.fromToCard()
+          FromToCard({
+            fromText: this.fromText,
+            toText: this.toText,
+            noStart: this.noStart,
+            onBack: () => { this.closeAll(); },
+            onFrom: () => { this.pick('from'); },
+            onTo: () => { this.pick('to'); },
+            onSwap: () => { this.swap(); },
+            onHeight: (h: number) => {
+              this.topH = h;
+              this.applyInsets();
+            }
+          })
           Column().layoutWeight(1).width('100%').hitTestBehavior(HitTestMode.Transparent)
           this.routePanel()
         }
@@ -508,6 +476,7 @@ export struct DirectionsPage {
     })
     .onShown(() => {
       this.hidePlace();
+      this.applyInsets();
       this.reload();
     })
     .onBackPressed(() => {
