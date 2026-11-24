@@ -281,11 +281,12 @@ export struct DirectionsPage {
         .width('100%')
       }
       .layoutWeight(1)
-      IconButton({ symbol: Icons.sort, label: $r('app.string.directions_swap_label'), eid: 'directions_swap',
+      IconButton({ symbol: $r('sys.symbol.swap'), label: $r('app.string.directions_swap_label'), eid: 'directions_swap',
         onTap: () => { this.swap(); } })
     }
     .width('100%')
-    .padding(Space.s)
+    .padding({ top: Space.s, left: Space.s, right: Space.s, bottom: Space.xxl })
+    .constraintSize({ minHeight: 168 })
     .backgroundColor(AppColors.surface)
     .borderRadius(Radius.l)
     .shadow({ radius: Space.s, color: AppColors.scrim })
