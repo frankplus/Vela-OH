@@ -4,6 +4,7 @@
       "name": "start_window_background",
       "value": "#FFFFFF"
     },
+    { "name": "steps_panel", "value": "#FFFFFF" },
     {
       "name": "brand",
       "value": "#14857A"

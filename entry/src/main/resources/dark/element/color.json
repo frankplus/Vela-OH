@@ -16,6 +16,7 @@
       "name": "brand_soft",
       "value": "#334FB3A6"
     },
+    { "name": "steps_panel", "value": "#1E1E20" },
     { "name": "layers_vela_land", "value": "#F8F7F7" },
     { "name": "layers_vela_road", "value": "#8AA4C0" },
     { "name": "layers_vela_water", "value": "#90DAEE" },
