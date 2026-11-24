@@ -1,6 +1,7 @@
 // Screen "Place": a panel over the map with the place's name, actions and details.
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { pasteboard } from '@kit.BasicServicesKit';
+import { uiObserver } from '@kit.ArkUI';
 import type { common } from '@kit.AbilityKit';
 import { AppColors, Radius, Size, Space, Type } from '../theme/Theme';
 import { IconButton, Icons, PrimaryButton, SecondaryButton } from '../kit/Kit';
@@ -22,6 +23,44 @@ export struct PlacePage {
   @Local panelHeight: number = 0;
   @Local covered: boolean = false;
   private described: boolean = false;
+  private destId: string = '';
+  private switchListener: (info: uiObserver.NavDestinationSwitchInfo) => void =
+    (info: uiObserver.NavDestinationSwitchInfo) => { this.onSwitch(info); };
+
+  aboutToAppear(): void {
+    this.getUIContext().getUIObserver().on('navDestinationSwitch', this.switchListener);
+  }
+
+  aboutToDisappear(): void {
+    this.getUIContext().getUIObserver().off('navDestinationSwitch', this.switchListener);
+  }
+
+  private myDestId(): string {
+    if (this.destId.length === 0) {
+      const info: NavDestinationInfo | undefined = this.queryNavDestinationInfo();
+      if (info !== undefined) {
+        this.destId = info.navDestinationId;
+      }
+    }
+    return this.destId;
+  }
+
+  // Place is a dialog-mode destination: when another one (Directions, Steps) is pushed above it,
+  // it gets no onHidden, so the panel is hidden whenever Place is not the top of the stack.
+  private onSwitch(info: uiObserver.NavDestinationSwitchInfo): void {
+    const to: Object = info.to as Object;
+    let top = false;
+    if (typeof to !== 'string') {
+      const dest = to as uiObserver.NavDestinationInfo;
+      const mine = this.myDestId();
+      top = mine.length > 0 ? dest.navDestinationId === mine : dest.name.toString() === 'Place';
+    }
+    const wasCovered = this.covered;
+    this.covered = !top;
+    if (top && wasCovered && this.routeParam.length > 0) {
+      this.load();
+    }
+  }
 
   private describeWithRetry(id: string, attempt: number): void {
     SearchStore.getInstance().describe(id).then((q: Place | null) => {
@@ -168,6 +207,14 @@ export struct PlacePage {
     return p.category.length > 0 ? p.category : dist;
   }
 
+  private hasCategoryLine(): boolean {
+    const p = this.place;
+    if (p === null) {
+      return false;
+    }
+    return p.category.length > 0 || SearchStore.getInstance().distanceMeters(p) >= 0;
+  }
+
   private coordinates(): string {
     const p = this.place;
     return p === null ? '—' : `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`;
@@ -226,18 +273,12 @@ export struct PlacePage {
             .width('100%')
             .alignItems(VerticalAlign.Top)
 
-            Text(this.categoryLine())
-              .id('place_category')
-              .width('100%')
-              .fontSize(Type.secondary)
-              .fontColor(AppColors.textSecondary)
-              .constraintSize({ minHeight: 24 })
-            if (this.place !== null && this.place.address.length > 0) {
-              Text(this.place.address)
-                .id('place_address')
+            if (this.hasCategoryLine()) {
+              Text(this.categoryLine())
+                .id('place_category')
                 .width('100%')
-                .fontSize(Type.body)
-                .fontColor(AppColors.textPrimary)
+                .fontSize(Type.secondary)
+                .fontColor(AppColors.textSecondary)
                 .constraintSize({ minHeight: 24 })
             }
 
@@ -250,6 +291,7 @@ export struct PlacePage {
                   if (this.place !== null) {
                     DirectionsStore.getInstance().setTo(this.place.id);
                   }
+                  this.covered = true;
                   this.pathStack.pushPathByName('Directions', '');
                 }
               })
@@ -285,7 +327,8 @@ export struct PlacePage {
               PlaceInfoRow({
                 symbol: Icons.location,
                 text: this.place.address,
-                eid: 'place_address_row',
+                eid: 'place_address',
+                rowId: 'place_address_row',
                 onTap: () => {
                   if (this.place !== null) {
                     this.copyAddress(this.place);
@@ -357,6 +400,7 @@ export struct PlacePage {
     .id('page_Place')
     .onReady((ctx: NavDestinationContext) => {
       this.routeParam = ctx.pathInfo.param as string;
+      this.destId = ctx.navDestinationId ?? '';
       this.load();
     })
     .onHidden(() => {
