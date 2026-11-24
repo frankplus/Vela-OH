@@ -210,7 +210,7 @@ export struct ResultsPage {
                 .fontSize(Type.body)
                 .fontColor(AppColors.textSecondary)
                 .width('100%')
-                .padding(Space.l)
+                .padding({ left: Space.l, right: Space.l, top: Space.m, bottom: Space.xl })
                 .constraintSize({ minHeight: 24 })
             } else {
               List({ space: Space.s }) {
@@ -237,7 +237,10 @@ export struct ResultsPage {
             }
           }
           .width('100%')
-          .height('50%')
+          .constraintSize({
+            minHeight: (!this.loading && !this.failed && this.places.length > 0) ? '50%' : 0,
+            maxHeight: '50%'
+          })
           .backgroundColor(AppColors.surface)
           .borderRadius({ topLeft: Radius.l, topRight: Radius.l })
           .shadow({ radius: 12, color: AppColors.scrim })
