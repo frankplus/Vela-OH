@@ -23,8 +23,9 @@ export struct ResultsPage {
   private map: VelaMap = VelaMap.shared();
   private quietUntil: number = 0;
   private ready: boolean = false;
+  private userMoved: boolean = false;
   private listener: MapListener = {
-    onTap: (tap: MapTap) => { this.onMapTap(tap); },
+    onCameraMoveByUser: () => { this.userMoved = true; },
     onCameraIdle: (camera: CameraState) => { this.onIdle(camera); }
   };
 
@@ -38,16 +39,11 @@ export struct ResultsPage {
     this.map.setInsets({ top: 0, bottom: 0, left: 0, right: 0 });
   }
 
-  private onMapTap(tap: MapTap): void {
-    if (tap.feature !== null && tap.feature.source === 'pin') {
-      this.open(tap.feature.id);
-    }
-  }
-
   private onIdle(camera: CameraState): void {
-    if (this.ready && !this.loading && Date.now() > this.quietUntil) {
+    if (this.userMoved && this.ready && !this.loading && Date.now() > this.quietUntil) {
       this.showArea = true;
     }
+    this.userMoved = false;
   }
 
   private open(id: string): void {
@@ -66,7 +62,53 @@ export struct ResultsPage {
     this.map.setInsets({ top: 0, bottom: this.panelHeight, left: 0, right: 0 });
     if (fit && points.length > 0) {
       this.quietUntil = Date.now() + 3000;
-      this.map.fitPoints(points, 16);
+      this.frame(points);
+    }
+  }
+
+  private dist(a: GeoPoint, b: GeoPoint): number {
+    const r: number = Math.PI / 180;
+    const dLat: number = (b.lat - a.lat) * r;
+    const dLng: number = (b.lng - a.lng) * r;
+    const h: number = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 12742000 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
+  private median(v: number[]): number {
+    const s: number[] = v.slice().sort((x: number, y: number) => x - y);
+    const n: number = s.length;
+    return n % 2 === 1 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+  }
+
+  private frame(points: GeoPoint[]): void {
+    const first: Place = this.places[0];
+    const cat: string = first.category.toLowerCase();
+    const areas: string[] = ['city', 'town', 'state', 'postcode', 'county', 'country', 'district', 'municipality'];
+    if (this.store.query().length > 0 && areas.indexOf(cat) >= 0) {
+      this.map.flyTo({ lat: first.lat, lng: first.lng }, cat === 'city' || cat === 'town' ? 12 : (cat === 'postcode' ? 13 : 7));
+      return;
+    }
+    const lead: GeoPoint[] = points.slice(0, 10);
+    const centre: GeoPoint = {
+      lat: this.median(lead.map((p: GeoPoint) => p.lat)),
+      lng: this.median(lead.map((p: GeoPoint) => p.lng))
+    };
+    const ds: number[] = lead.map((p: GeoPoint) => this.dist(centre, p));
+    const limit: number = Math.max(4 * this.median(ds), 40000);
+    const kept: GeoPoint[] = [];
+    for (let i = 0; i < lead.length; i++) {
+      if (ds[i] <= limit) {
+        kept.push(lead[i]);
+      }
+    }
+    if (kept.length === 0) {
+      return;
+    }
+    if (kept.length === 1) {
+      this.map.flyTo(kept[0], 15);
+    } else {
+      this.map.fitPoints(kept, 16);
     }
   }
 
@@ -75,7 +117,13 @@ export struct ResultsPage {
     this.failed = false;
     this.showArea = false;
     this.queryText = this.store.query();
-    this.titleText = this.store.isCategory() ? this.store.categoryLabel(this.store.categoryKind()) : this.queryText;
+    if (this.store.isCategory()) {
+      const label: Resource = this.store.categoryLabel(this.store.categoryKind());
+      this.titleText = label;
+      this.queryText = this.getUIContext().getHostContext()?.resourceManager.getStringSync(label) ?? '';
+    } else {
+      this.titleText = this.queryText;
+    }
     try {
       this.places = await this.store.runQuery();
       this.applyPins(fit);
