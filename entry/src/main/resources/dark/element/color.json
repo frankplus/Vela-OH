@@ -30,6 +30,7 @@
     { "name": "layers_fiord_water", "value": "#38435C" },
     { "name": "layers_black_land", "value": "#0C0C0C" },
     { "name": "layers_black_road", "value": "#2A2A2A" },
-    { "name": "layers_black_water", "value": "#1B1B1D" }
+    { "name": "layers_black_water", "value": "#1B1B1D" },
+    { "name": "place_panel_fill", "value": "#1E2022" }
   ]
 }
