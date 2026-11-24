@@ -45,10 +45,12 @@ export struct MapPage {
     onCameraIdle: (camera: CameraState) => { this.onIdle(camera); }
   };
 
+  private envCallbackId: number = -1;
+
   aboutToAppear(): void {
     const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
     this.systemDark = ctx.config.colorMode === 0;
-    ctx.getApplicationContext().on('environment', {
+    this.envCallbackId = ctx.getApplicationContext().on('environment', {
       onConfigurationUpdated: (config) => {
         this.systemDark = config.colorMode === 0;
       },
@@ -82,6 +84,11 @@ export struct MapPage {
   }
 
   aboutToDisappear(): void {
+    if (this.envCallbackId >= 0) {
+      const appCtx = (this.getUIContext().getHostContext() as common.UIAbilityContext).getApplicationContext();
+      appCtx.off('environment', this.envCallbackId);
+      this.envCallbackId = -1;
+    }
     if (this.panelTimer >= 0) {
       clearInterval(this.panelTimer);
       this.panelTimer = -1;
@@ -330,14 +337,14 @@ export struct MapPage {
           Blank()
           Column({ space: Space.s }) {
             RoundMapButton({
-              symbol: Icons.gridView,
+              symbol: $r('sys.symbol.rectangle_on_square'),
               label: $r('app.string.map_layers'),
               eid: 'layers_button',
               onTap: () => { this.pathStack.pushPathByName('Layers', ''); }
             })
             if (this.bearing !== 0) {
               RoundMapButton({
-                symbol: Icons.map,
+                symbol: $r('sys.symbol.compass'),
                 label: $r('app.string.map_compass'),
                 eid: 'compass',
                 onTap: () => { this.velaMap.resetNorth(); }
@@ -372,7 +379,7 @@ export struct MapPage {
         Blank()
         if (!this.panelOpen) {
           RoundMapButton({
-            symbol: Icons.location,
+            symbol: $r('sys.symbol.scope'),
             label: $r('app.string.map_locate'),
             eid: 'locate_button',
             tint: AppColors.brand,
