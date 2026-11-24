@@ -18,7 +18,7 @@ export struct StepsPage {
     const t = step.maneuverType.toLowerCase();
     const m = step.modifier.toLowerCase();
     if (t === 'depart' || t.indexOf('start') >= 0) {
-      return Icons.circle;
+      return Icons.forward;
     }
     if (t === 'arrive' || t.indexOf('destination') >= 0) {
       return Icons.flagFilled;
@@ -40,7 +40,10 @@ export struct StepsPage {
   private angleFor(step: RouteStep): number {
     const t = step.maneuverType.toLowerCase();
     const m = step.modifier.toLowerCase();
-    if (t === 'depart' || t.indexOf('start') >= 0 || t === 'arrive' || t.indexOf('destination') >= 0 ||
+    if (t === 'depart' || t.indexOf('start') >= 0) {
+      return -90;
+    }
+    if (t === 'arrive' || t.indexOf('destination') >= 0 ||
       t.indexOf('roundabout') >= 0 || t.indexOf('rotary') >= 0 || m === 'uturn' || t.indexOf('uturn') >= 0) {
       return 0;
     }
@@ -165,7 +168,7 @@ export struct StepsPage {
             .id('steps_list')
             .layoutWeight(1)
             .width('100%')
-            .padding({ bottom: Space.xl })
+            .contentEndOffset(Space.xxl * 2)
             .divider({ strokeWidth: 1, color: AppColors.divider, startMargin: Space.l + Size.tap + Space.m })
           }
           .layoutWeight(6)
