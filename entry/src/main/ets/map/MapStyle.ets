@@ -11,6 +11,7 @@
 // what it is given), and a color is always #RRGGBB: an 8-digit hex color falls back to black.
 
 import { http } from '@kit.NetworkKit';
+import { USER_AGENT } from '../model/Support';
 
 export type MapLook = 'vela' | 'bright' | 'positron' | 'fiord' | 'black';
 
@@ -266,7 +267,7 @@ function fetchText(url: string): Promise<string> {
   const request = http.createHttp();
   return request.request(url, {
     method: http.RequestMethod.GET,
-    header: { 'User-Agent': ['VelaMaps', 'OpenHarmony'].join('-') + ' (+' + ['https:/', 'github.com', 'PimpinPumpkin', 'Vela'].join('/') + ')' } as Record<string, string>,
+    header: { 'User-Agent': USER_AGENT } as Record<string, string>,
     expectDataType: http.HttpDataType.STRING,
     connectTimeout: 15000,
     readTimeout: 15000,
