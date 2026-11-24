@@ -199,7 +199,7 @@ export struct DirectionsPage {
       await ctx.startAbility({
         action: 'ohos.want.action.sendData',
         type: 'text/plain',
-        parameters: { 'ohos.extra.param.key.contentTitle': text }
+        parameters: { 'ohos.extra.param.key.contentTitle': text, 'ohos.extra.text': text }
       });
     } catch (e) {
       try {
@@ -271,15 +271,12 @@ export struct DirectionsPage {
         SymbolGlyph(m === 'drive' ? Icons.car : (m === 'walk' ? Icons.person : Icons.location))
           .fontSize(Size.icon)
           .fontColor([this.mode === m ? AppColors.brand : AppColors.iconSecondary])
-        Text(this.times[idx])
+        Text(this.times[idx].length > 0 ? this.times[idx] : $r('app.string.directions_dash'))
           .id(timeId)
           .fontSize(Type.secondary)
           .fontColor(this.mode === m ? AppColors.brand : AppColors.textSecondary)
           .constraintSize({ minWidth: Size.icon, minHeight: Space.l })
           .textAlign(TextAlign.Center)
-        if (this.times[idx].length === 0) {
-          Text($r('app.string.directions_dash')).fontSize(Type.secondary).fontColor(AppColors.textTertiary)
-        }
       }
       .height(Size.button)
       .justifyContent(FlexAlign.Center)
@@ -287,6 +284,8 @@ export struct DirectionsPage {
     }
     .id(id)
     .layoutWeight(1)
+    .accessibilityText(m === 'walk' ? $r('app.string.directions_walk') :
+      (m === 'bike' ? $r('app.string.directions_bike') : $r('app.string.directions_drive')))
     .onClick(() => { this.chooseMode(m); })
   }
 
@@ -403,6 +402,8 @@ export struct DirectionsPage {
     .width('100%')
     .padding(Space.l)
     .backgroundColor(AppColors.surface)
+    .opacity(1)
+    .hitTestBehavior(HitTestMode.Block)
     .borderRadius({ topLeft: Radius.l, topRight: Radius.l })
     .onAreaChange((o: Area, n: Area) => {
       this.bottomH = Number(n.height);
