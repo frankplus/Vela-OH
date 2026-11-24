@@ -285,9 +285,8 @@ export struct DirectionsPage {
         onTap: () => { this.swap(); } })
     }
     .width('100%')
-    .padding({ top: Space.s, left: Space.s, right: Space.s, bottom: Space.xxl })
-    .constraintSize({ minHeight: 168 })
-    .backgroundColor(AppColors.surface)
+    .padding(Space.s)
+    .backgroundColor($r('app.color.directions_fill'))
     .borderRadius(Radius.l)
     .shadow({ radius: Space.s, color: AppColors.scrim })
     .onAreaChange((o: Area, n: Area) => {
@@ -433,8 +432,8 @@ export struct DirectionsPage {
       this.routeBody()
     }
     .width('100%')
-    .padding(Space.l)
-    .backgroundColor(AppColors.surface)
+    .padding({ top: Space.l, left: Space.l, right: Space.l, bottom: Space.xl })
+    .backgroundColor($r('app.color.directions_fill'))
     .borderRadius({ topLeft: Radius.l, topRight: Radius.l })
     .onAreaChange((o: Area, n: Area) => {
       this.bottomH = Number(n.height);
