@@ -2,6 +2,7 @@
 import { AppColors, Radius, Space, Type } from '../theme/Theme';
 import { AppBar, Icons, SectionHeader } from '../kit/Kit';
 import { SavedRow } from '../components/saved/SavedRow';
+import { SlotRow } from '../components/saved/SlotRow';
 import { SavedStore } from '../model/SavedStore';
 import { HistoryStore } from '../model/HistoryStore';
 import { SearchStore } from '../model/SearchStore';
@@ -82,17 +83,9 @@ export struct SavedPage {
           Scroll() {
             Column({ space: Space.s }) {
               Column() {
-                SavedRow({
-                  symbol: Icons.home,
-                  title: $r('app.string.saved_home'),
-                  subtitle: this.home !== null ? this.home.name : $r('app.string.saved_set_home'),
-                  dim: this.home === null,
-                  showMenu: true,
-                  showChange: true,
-                  rowId: 'saved_home_row',
-                  titleId: 'saved_home_title',
-                  subtitleId: 'saved_home_subtitle',
-                  menuId: 'saved_home_menu',
+                SlotRow({
+                  isHome: true,
+                  placeName: this.home !== null ? this.home.name : '',
                   onTap: () => {
                     if (this.home !== null) {
                       this.openPlace(SavedStore.getInstance().toPlace(this.home).id);
@@ -104,17 +97,9 @@ export struct SavedPage {
                   onRemove: () => { this.clearSlot(true); }
                 })
                 Divider().color(AppColors.divider).margin({ left: Space.l })
-                SavedRow({
-                  symbol: Icons.bag,
-                  title: $r('app.string.saved_work'),
-                  subtitle: this.work !== null ? this.work.name : $r('app.string.saved_set_work'),
-                  dim: this.work === null,
-                  showMenu: true,
-                  showChange: true,
-                  rowId: 'saved_work_row',
-                  titleId: 'saved_work_title',
-                  subtitleId: 'saved_work_subtitle',
-                  menuId: 'saved_work_menu',
+                SlotRow({
+                  isHome: false,
+                  placeName: this.work !== null ? this.work.name : '',
                   onTap: () => {
                     if (this.work !== null) {
                       this.openPlace(SavedStore.getInstance().toPlace(this.work).id);

@@ -65,7 +65,6 @@ export struct SavedRow {
           eid: this.menuId,
           onTap: () => { this.menuShown = true; }
         })
-          .accessibilityText($r('app.string.saved_more'))
           .bindMenu(this.menuShown, this.menu, { onDisappear: () => { this.menuShown = false; } })
       }
     }
