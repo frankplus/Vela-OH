@@ -1,5 +1,5 @@
 {
-  "base": "/home/mrfrank/ohos-app-factory/bench/porting/src/vela-oh",
+  "base": "vela-oh",
   "copied": [
     "entry/src/main/ets/map/MapController.ets",
     "entry/src/main/ets/map/MapStyle.ets",
