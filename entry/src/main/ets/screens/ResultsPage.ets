@@ -238,12 +238,12 @@ export struct ResultsPage {
           }
           .width('100%')
           .constraintSize({
-            minHeight: '50%',
+            minHeight: (this.loading || this.failed || this.places.length === 0) ? 0 : '50%',
             maxHeight: '50%'
           })
           .justifyContent(FlexAlign.Start)
           .zIndex(10)
-          .backgroundColor(AppColors.surface)
+          .backgroundColor($r('app.color.place_panel_fill'))
           .borderRadius({ topLeft: Radius.l, topRight: Radius.l })
           .shadow({ radius: 12, color: AppColors.scrim })
           .onAreaChange((o: Area, n: Area) => {
