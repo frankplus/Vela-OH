@@ -36,6 +36,8 @@ export struct MapPage {
   private store: SettingsStore = SettingsStore.getInstance();
   private search: SearchStore = SearchStore.getInstance();
   private velaMap: VelaMap = VelaMap.shared();
+  @Local panelOpen: boolean = false;
+  private panelTimer: number = -1;
   private asked: boolean = false;
   private listener: MapListener = {
     onTap: (tap: MapTap) => { this.onMapTap(tap); },
@@ -57,6 +59,7 @@ export struct MapPage {
       this.velaMap.jumpTo({ lat: camera.lat, lng: camera.lng }, camera.zoom);
     }
     this.applySettings();
+    this.panelTimer = setInterval(() => { this.refreshPanel(); }, 150);
     this.velaMap.addListener(this.listener);
     this.onIdle(this.velaMap.camera);
     HomeShown.set(() => { this.applySettings(); this.updateScale(); });
@@ -65,7 +68,24 @@ export struct MapPage {
     }
   }
 
+  private refreshPanel(): void {
+    const names: string[] = this.pathStack.getAllPathName();
+    let open = false;
+    for (const n of names) {
+      if (n === 'Results' || n === 'Place' || n === 'Directions' || n === 'Steps' || n === 'Layers') {
+        open = true;
+      }
+    }
+    if (open !== this.panelOpen) {
+      this.panelOpen = open;
+    }
+  }
+
   aboutToDisappear(): void {
+    if (this.panelTimer >= 0) {
+      clearInterval(this.panelTimer);
+      this.panelTimer = -1;
+    }
     this.velaMap.removeListener(this.listener);
     HomeShown.set(null);
   }
@@ -239,6 +259,7 @@ export struct MapPage {
     Stack({ alignContent: Alignment.TopStart }) {
       MapView({ label: this.mapLabel() })
 
+      if (!this.panelOpen) {
       Column({ space: Space.s }) {
         Row() {
           Row({ space: Space.m }) {
@@ -328,11 +349,14 @@ export struct MapPage {
       }
       .width('100%')
       .padding({ left: Space.m, right: Space.m, top: Space.xxl + Space.m })
+      }
 
       Column() {
        Row() {
         Column({ space: Space.xs }) {
-          ScaleBarView({ label: this.scaleLabel, barWidth: this.scaleWidth })
+          if (!this.panelOpen) {
+            ScaleBarView({ label: this.scaleLabel, barWidth: this.scaleWidth })
+          }
           Text($r('app.string.map_credit'))
             .id('map_credit')
             .fontSize(Type.caption)
@@ -346,14 +370,16 @@ export struct MapPage {
         .margin({ left: Space.m, bottom: Space.l })
         .hitTestBehavior(HitTestMode.None)
         Blank()
-        RoundMapButton({
-          symbol: Icons.location,
-          label: $r('app.string.map_locate'),
-          eid: 'locate_button',
-          tint: AppColors.brand,
-          onTap: () => { this.locate(); }
-        })
-          .margin({ right: Space.m, bottom: Space.l })
+        if (!this.panelOpen) {
+          RoundMapButton({
+            symbol: Icons.location,
+            label: $r('app.string.map_locate'),
+            eid: 'locate_button',
+            tint: AppColors.brand,
+            onTap: () => { this.locate(); }
+          })
+            .margin({ right: Space.m, bottom: Space.l })
+        }
       }
        .width('100%')
        .alignItems(VerticalAlign.Bottom)
