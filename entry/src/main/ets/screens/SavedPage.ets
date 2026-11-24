@@ -87,7 +87,7 @@ export struct SavedPage {
                   title: $r('app.string.saved_home'),
                   subtitle: this.home !== null ? this.home.name : $r('app.string.saved_set_home'),
                   dim: this.home === null,
-                  showMenu: this.home !== null,
+                  showMenu: true,
                   showChange: true,
                   rowId: 'saved_home_row',
                   titleId: 'saved_home_title',
@@ -105,11 +105,11 @@ export struct SavedPage {
                 })
                 Divider().color(AppColors.divider).margin({ left: Space.l })
                 SavedRow({
-                  symbol: Icons.calendar,
+                  symbol: Icons.bag,
                   title: $r('app.string.saved_work'),
                   subtitle: this.work !== null ? this.work.name : $r('app.string.saved_set_work'),
                   dim: this.work === null,
-                  showMenu: this.work !== null,
+                  showMenu: true,
                   showChange: true,
                   rowId: 'saved_work_row',
                   titleId: 'saved_work_title',
