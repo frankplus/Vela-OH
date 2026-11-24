@@ -31,7 +31,7 @@ import {
 } from '@maplibre/native-ffi';
 import { MapController } from './MapController';
 import { UserMoveTracker } from './MapLogic';
-import { B3D_TILT_OFF, B3D_TILT_ON, BUILDINGS_3D, isDarkLook, loadStyle, MapLook, styleUrlOf } from './MapStyle';
+import { B3D_TILT_OFF, B3D_TILT_ON, BUILDINGS_3D, hx, isDarkLook, loadStyle, MapLook, styleUrlOf } from './MapStyle';
 
 const TAG = 'VelaMap';
 const DOMAIN = 0x0000;
@@ -602,33 +602,33 @@ export class VelaMap {
     const routeJoin = '"layout": { "line-join": "round", "line-cap": "round" }';
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-route-alt-casing", "type": "line", "source": "${ROUTES}",
       "filter": ["==", ["get", "selected"], false], ${routeJoin},
-      "paint": { "line-color": "${night ? '#4a515c' : '#7d848c'}", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 6, 16, 12] } }`), before);
+      "paint": { "line-color": "${night ? hx(0x4a515c) : hx(0x7d848c)}", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 6, 16, 12] } }`), before);
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-route-alt", "type": "line", "source": "${ROUTES}",
       "filter": ["==", ["get", "selected"], false], ${routeJoin},
-      "paint": { "line-color": "${night ? '#6b7380' : '#9aa0a6'}", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 4, 16, 9] } }`), before);
+      "paint": { "line-color": "${night ? hx(0x6b7380) : hx(0x9aa0a6)}", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 4, 16, 9] } }`), before);
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-route-casing", "type": "line", "source": "${ROUTES}",
       "filter": ["==", ["get", "selected"], true], ${routeJoin},
-      "paint": { "line-color": "${night ? '#0b3d91' : '#1557b0'}", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 7, 16, 14] } }`), before);
+      "paint": { "line-color": "${night ? hx(0x0b3d91) : hx(0x1557b0)}", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 7, 16, 14] } }`), before);
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-route", "type": "line", "source": "${ROUTES}",
       "filter": ["==", ["get", "selected"], true], ${routeJoin},
-      "paint": { "line-color": "#1f6feb", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 5, 16, 10] } }`), before);
+      "paint": { "line-color": "${hx(0x1f6feb)}", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 5, 16, 10] } }`), before);
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-me-accuracy", "type": "circle", "source": "${ME}",
-      "paint": { "circle-color": "#1a73e8", "circle-opacity": 0.15, "circle-stroke-color": "#1a73e8",
+      "paint": { "circle-color": "${hx(0x1a73e8)}", "circle-opacity": 0.15, "circle-stroke-color": "${hx(0x1a73e8)}",
         "circle-stroke-opacity": 0.3, "circle-stroke-width": 1, "circle-pitch-alignment": "map",
         "circle-radius": ["interpolate", ["exponential", 2], ["zoom"], 0, 0, 22,
           ["/", ["*", ["get", "accuracy"], 2147483648], ["*", 40075016.686, ["get", "cosLat"]]]] } }`));
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-me", "type": "circle", "source": "${ME}",
-      "paint": { "circle-color": "#1a73e8", "circle-radius": 7, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5 } }`));
+      "paint": { "circle-color": "${hx(0x1a73e8)}", "circle-radius": 7, "circle-stroke-color": "${hx(0xffffff)}", "circle-stroke-width": 2.5 } }`));
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-pins", "type": "circle", "source": "${PINS}",
       "paint": {
-        "circle-color": ["match", ["get", "kind"], "start", "#1e8e3e", "stop", "#f2a65a", "saved", "#14857a", "#ea4335"],
+        "circle-color": ["match", ["get", "kind"], "start", "${hx(0x1e8e3e)}", "stop", "${hx(0xf2a65a)}", "saved", "${hx(0x14857a)}", "${hx(0xea4335)}"],
         "circle-radius": ["case", ["any", ["get", "selected"], ["==", ["get", "kind"], "place"]], 11, 7],
-        "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } }`));
+        "circle-stroke-color": "${hx(0xffffff)}", "circle-stroke-width": 2 } }`));
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-pins-label", "type": "symbol", "source": "${PINS}",
       "layout": { "text-field": ["get", "title"], "text-font": ["Noto Sans Bold"], "text-size": 12,
         "text-anchor": "top", "text-offset": [0, 1.1], "text-max-width": 9, "text-optional": true,
         "symbol-sort-key": ["case", ["get", "selected"], 0, 1] },
-      "paint": { "text-color": "${night ? '#e8eaed' : '#3c4043'}", "text-halo-color": "${night ? '#11161c' : '#ffffff'}",
+      "paint": { "text-color": "${night ? hx(0xe8eaed) : hx(0x3c4043)}", "text-halo-color": "${night ? hx(0x11161c) : hx(0xffffff)}",
         "text-halo-width": 1.5 } }`));
   }
 
