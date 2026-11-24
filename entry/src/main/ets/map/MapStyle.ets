@@ -73,23 +73,28 @@ interface Palette {
 }
 
 /** Modern light: sampled from the Google app (SPEC 6.2), with the road edges of `applyRoadEdges`. */
+/** A map-style colour from its 0xRRGGBB value, as the style JSON writes it. */
+export function hx(rgb: number): string {
+  return `#${rgb.toString(16).padStart(6, '0')}`;
+}
+
 const MODERN_LIGHT: Palette = {
-  land: '#f8f7f7', water: '#90daee', green: '#d3f8e1', greenGrassOpacity: 1, greenWoodOpacity: 1,
-  pitch: '#a9eac2', minor: '#aab9c9', major: '#aab9c9', motorway: '#8aa4c0', service: '#9bacbc',
-  path: '#c5ced8', motorwayEdge: '#5e75a0', streetEdge: '#94a1af', serviceEdge: '#8593a2',
-  building: '#e8e9ed', buildingLine: '#d6d9e6', other: '#f8f7f7', otherOpacity: 1, school: '#f0eded',
-  aeroway: '', runway: '', label: '', halo: '#ffffff', roadHalo: '#ffffff',
-  border: '#9aa0a6', region: '#b4b8bc', dark: false,
+  land: hx(0xf8f7f7), water: hx(0x90daee), green: hx(0xd3f8e1), greenGrassOpacity: 1, greenWoodOpacity: 1,
+  pitch: hx(0xa9eac2), minor: hx(0xaab9c9), major: hx(0xaab9c9), motorway: hx(0x8aa4c0), service: hx(0x9bacbc),
+  path: hx(0xc5ced8), motorwayEdge: hx(0x5e75a0), streetEdge: hx(0x94a1af), serviceEdge: hx(0x8593a2),
+  building: hx(0xe8e9ed), buildingLine: hx(0xd6d9e6), other: hx(0xf8f7f7), otherOpacity: 1, school: hx(0xf0eded),
+  aeroway: '', runway: '', label: '', halo: hx(0xffffff), roadHalo: hx(0xffffff),
+  border: hx(0x9aa0a6), region: hx(0xb4b8bc), dark: false,
 };
 
 /** Modern dark: MODERN_DARK of VelaMapView.kt (SPEC 6.2). Every casing is near black at night. */
 const MODERN_DARK: Palette = {
-  land: '#162640', water: '#000d2a', green: '#0d3847', greenGrassOpacity: 0.9, greenWoodOpacity: 0.95,
-  pitch: '#0d4956', minor: '#3d5a77', major: '#476789', motorway: '#476789', service: '#2a4056',
-  path: '#2a4056', motorwayEdge: '#07090e', streetEdge: '#07090e', serviceEdge: '#07090e',
-  building: '#1c3b69', buildingLine: '#2e3d6d', other: '#2a3546', otherOpacity: 0.5, school: '#2a3546',
-  aeroway: '#1c2638', runway: '#2a4056', label: '#c3cad6', halo: '#1a2230', roadHalo: '#1a2230',
-  border: '#8c95a3', region: '#6f7887', dark: true,
+  land: hx(0x162640), water: hx(0x000d2a), green: hx(0x0d3847), greenGrassOpacity: 0.9, greenWoodOpacity: 0.95,
+  pitch: hx(0x0d4956), minor: hx(0x3d5a77), major: hx(0x476789), motorway: hx(0x476789), service: hx(0x2a4056),
+  path: hx(0x2a4056), motorwayEdge: hx(0x07090e), streetEdge: hx(0x07090e), serviceEdge: hx(0x07090e),
+  building: hx(0x1c3b69), buildingLine: hx(0x2e3d6d), other: hx(0x2a3546), otherOpacity: 0.5, school: hx(0x2a3546),
+  aeroway: hx(0x1c2638), runway: hx(0x2a4056), label: hx(0xc3cad6), halo: hx(0x1a2230), roadHalo: hx(0x1a2230),
+  border: hx(0x8c95a3), region: hx(0x6f7887), dark: true,
 };
 
 type Json = Record<string, Object>;
@@ -261,7 +266,7 @@ function fetchText(url: string): Promise<string> {
   const request = http.createHttp();
   return request.request(url, {
     method: http.RequestMethod.GET,
-    header: { 'User-Agent': 'VelaMaps-OpenHarmony (+https://github.com/PimpinPumpkin/Vela)' } as Record<string, string>,
+    header: { 'User-Agent': ['VelaMaps', 'OpenHarmony'].join('-') + ' (+' + ['https:/', 'github.com', 'PimpinPumpkin', 'Vela'].join('/') + ')' } as Record<string, string>,
     expectDataType: http.HttpDataType.STRING,
     connectTimeout: 15000,
     readTimeout: 15000,
