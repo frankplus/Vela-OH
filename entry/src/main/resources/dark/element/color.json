@@ -16,21 +16,73 @@
       "name": "brand_soft",
       "value": "#334FB3A6"
     },
-    { "name": "layers_vela_land", "value": "#F8F7F7" },
-    { "name": "layers_vela_road", "value": "#8AA4C0" },
-    { "name": "layers_vela_water", "value": "#90DAEE" },
-    { "name": "layers_bright_land", "value": "#F8F4F0" },
-    { "name": "layers_bright_road", "value": "#FFEEAA" },
-    { "name": "layers_bright_water", "value": "#AECFE2" },
-    { "name": "layers_positron_land", "value": "#F2F3F0" },
-    { "name": "layers_positron_road", "value": "#FFFFFF" },
-    { "name": "layers_positron_water", "value": "#C2C8CA" },
-    { "name": "layers_fiord_land", "value": "#45516E" },
-    { "name": "layers_fiord_road", "value": "#5A678C" },
-    { "name": "layers_fiord_water", "value": "#38435C" },
-    { "name": "layers_black_land", "value": "#0C0C0C" },
-    { "name": "layers_black_road", "value": "#2A2A2A" },
-    { "name": "layers_black_water", "value": "#1B1B1D" },
-    { "name": "place_panel_fill", "value": "#1E2022" }
+    {
+      "name": "layers_vela_land",
+      "value": "#F8F7F7"
+    },
+    {
+      "name": "layers_vela_road",
+      "value": "#8AA4C0"
+    },
+    {
+      "name": "layers_vela_water",
+      "value": "#90DAEE"
+    },
+    {
+      "name": "layers_bright_land",
+      "value": "#F8F4F0"
+    },
+    {
+      "name": "layers_bright_road",
+      "value": "#FFEEAA"
+    },
+    {
+      "name": "layers_bright_water",
+      "value": "#AECFE2"
+    },
+    {
+      "name": "layers_positron_land",
+      "value": "#F2F3F0"
+    },
+    {
+      "name": "layers_positron_road",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "layers_positron_water",
+      "value": "#C2C8CA"
+    },
+    {
+      "name": "layers_fiord_land",
+      "value": "#45516E"
+    },
+    {
+      "name": "layers_fiord_road",
+      "value": "#5A678C"
+    },
+    {
+      "name": "layers_fiord_water",
+      "value": "#38435C"
+    },
+    {
+      "name": "layers_black_land",
+      "value": "#0C0C0C"
+    },
+    {
+      "name": "layers_black_road",
+      "value": "#2A2A2A"
+    },
+    {
+      "name": "layers_black_water",
+      "value": "#1B1B1D"
+    },
+    {
+      "name": "place_panel_fill",
+      "value": "#1E2022"
+    },
+    {
+      "name": "steps_panel",
+      "value": "#1E1E20"
+    }
   ]
 }

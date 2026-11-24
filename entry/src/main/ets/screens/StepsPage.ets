@@ -22,19 +22,41 @@ export struct StepsPage {
     if (t === 'roundabout' || t === 'rotary' || t === 'roundabout turn') {
       return Icons.refresh;
     }
-    if (t === 'on ramp' || t === 'off ramp' || t === 'fork' || t === 'ramp') {
-      return Icons.chevronUp;
-    }
     if (m === 'uturn') {
       return Icons.undo;
     }
-    if (m === 'left' || m === 'sharp left' || m === 'slight left') {
-      return Icons.chevronLeft;
+    if (m.indexOf('left') >= 0) {
+      return Icons.back;
     }
-    if (m === 'right' || m === 'sharp right' || m === 'slight right') {
-      return Icons.chevronRight;
+    if (m.indexOf('right') >= 0) {
+      return Icons.forward;
     }
-    return Icons.chevronUp;
+    return Icons.forward;
+  }
+
+  // Arrow rotation in degrees: forward points right; straight is up, slight turns lean up, sharp ones down.
+  private angleFor(step: RouteStep): number {
+    const t = step.maneuverType;
+    const m = step.modifier;
+    if (t === 'arrive' || t === 'roundabout' || t === 'rotary' || t === 'roundabout turn' || m === 'uturn') {
+      return 0;
+    }
+    if (m === 'slight left') {
+      return 45;
+    }
+    if (m === 'slight right') {
+      return -45;
+    }
+    if (m === 'sharp left') {
+      return -45;
+    }
+    if (m === 'sharp right') {
+      return 45;
+    }
+    if (m.indexOf('left') >= 0 || m.indexOf('right') >= 0) {
+      return 0;
+    }
+    return -90;
   }
 
   private reload(): void {
@@ -94,9 +116,15 @@ export struct StepsPage {
                 .each((ri: RepeatItem<RouteStep>) => {
                   ListItem() {
                     Row({ space: Space.m }) {
-                      SymbolGlyph(this.symbolFor(ri.item))
-                        .fontSize(Size.icon)
-                        .fontColor([AppColors.brand])
+                      Row() {
+                        SymbolGlyph(this.symbolFor(ri.item))
+                          .fontSize(Size.icon)
+                          .fontColor([AppColors.brand])
+                          .rotate({ angle: this.angleFor(ri.item) })
+                      }
+                      .width(32)
+                      .height(32)
+                      .justifyContent(FlexAlign.Center)
                       Text(ri.item.instruction)
                         .id(`step_text_${ri.index}`)
                         .layoutWeight(1)
@@ -124,12 +152,13 @@ export struct StepsPage {
             }
             .id('steps_list')
             .layoutWeight(1)
+            .padding({ bottom: Space.xl })
             .width('100%')
             .divider({ strokeWidth: 1, color: AppColors.divider, startMargin: Space.l })
           }
           .layoutWeight(6)
           .width('100%')
-          .backgroundColor(AppColors.surface)
+          .backgroundColor($r('app.color.steps_panel'))
           .borderRadius({ topLeft: Radius.l, topRight: Radius.l })
           .onAreaChange((oldArea: Area, newArea: Area) => {
             this.panelHeight = Number(newArea.height);
