@@ -6,6 +6,7 @@ export struct PlaceInfoRow {
   @Param symbol: Resource = Icons.info;
   @Param text: ResourceStr = '';
   @Param eid: string = '';
+  @Param rowId: string = '';
   @Param brand: boolean = false;
   @Event onTap: () => void = () => {};
 
@@ -21,6 +22,7 @@ export struct PlaceInfoRow {
         .fontColor(AppColors.textPrimary)
         .constraintSize({ minHeight: 24 })
     }
+    .id(this.rowId.length > 0 ? this.rowId : `${this.eid}_wrap`)
     .width('100%')
     .constraintSize({ minHeight: Size.row })
     .padding({ left: Space.l, right: Space.l })
