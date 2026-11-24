@@ -13,28 +13,58 @@ export struct StepsPage {
   @Local summary: string = '';
   @Local panelHeight: number = 0;
 
+  // The turn glyph, as Vela's maneuverGlyph: an origin dot, a flag at the end, an arrow for a turn.
   private symbolFor(step: RouteStep): Resource {
-    const t = step.maneuverType;
-    const m = step.modifier;
-    if (t === 'arrive') {
-      return Icons.location;
+    const t = step.maneuverType.toLowerCase();
+    const m = step.modifier.toLowerCase();
+    if (t === 'depart' || t.indexOf('start') >= 0) {
+      return Icons.circle;
     }
-    if (t === 'roundabout' || t === 'rotary' || t === 'roundabout turn') {
+    if (t === 'arrive' || t.indexOf('destination') >= 0) {
+      return Icons.flagFilled;
+    }
+    if (t.indexOf('roundabout') >= 0 || t.indexOf('rotary') >= 0) {
       return Icons.refresh;
     }
-    if (t === 'on ramp' || t === 'off ramp' || t === 'fork' || t === 'ramp') {
-      return Icons.chevronUp;
-    }
-    if (m === 'uturn') {
+    if (m === 'uturn' || t.indexOf('uturn') >= 0) {
       return Icons.undo;
     }
-    if (m === 'left' || m === 'sharp left' || m === 'slight left') {
-      return Icons.chevronLeft;
+    if (m.indexOf('left') >= 0) {
+      return Icons.back;
     }
-    if (m === 'right' || m === 'sharp right' || m === 'slight right') {
-      return Icons.chevronRight;
+    return Icons.forward;
+  }
+
+  // The arrow's rotation in degrees (clockwise): back points left, forward points right;
+  // straight points up, a slight turn leans up, a sharp one leans down.
+  private angleFor(step: RouteStep): number {
+    const t = step.maneuverType.toLowerCase();
+    const m = step.modifier.toLowerCase();
+    if (t === 'depart' || t.indexOf('start') >= 0 || t === 'arrive' || t.indexOf('destination') >= 0 ||
+      t.indexOf('roundabout') >= 0 || t.indexOf('rotary') >= 0 || m === 'uturn' || t.indexOf('uturn') >= 0) {
+      return 0;
     }
-    return Icons.chevronUp;
+    if (m === 'slight left') {
+      return 45;
+    }
+    if (m === 'slight right') {
+      return -45;
+    }
+    if (m === 'sharp left') {
+      return -45;
+    }
+    if (m === 'sharp right') {
+      return 45;
+    }
+    if (m === 'left' || m === 'right') {
+      return 0;
+    }
+    // straight, continue, merge, a ramp or fork without a side: the forward arrow turned to point up
+    return -90;
+  }
+
+  aboutToAppear(): void {
+    this.reload();
   }
 
   private reload(): void {
@@ -83,6 +113,7 @@ export struct StepsPage {
 
             Text(this.summary)
               .id('steps_summary')
+              .margin({ bottom: Space.s })
               .width('100%')
               .constraintSize({ minHeight: 24 })
               .padding({ left: Space.l, right: Space.l })
@@ -94,9 +125,17 @@ export struct StepsPage {
                 .each((ri: RepeatItem<RouteStep>) => {
                   ListItem() {
                     Row({ space: Space.m }) {
-                      SymbolGlyph(this.symbolFor(ri.item))
-                        .fontSize(Size.icon)
-                        .fontColor([AppColors.brand])
+                      Stack() {
+                        SymbolGlyph(this.symbolFor(ri.item))
+                          .fontSize(Size.icon)
+                          .fontColor([AppColors.brand])
+                          .rotate({ angle: this.angleFor(ri.item) })
+                      }
+                      .width(Size.tap)
+                      .height(Size.tap)
+                      .flexShrink(0)
+                      .borderRadius(Radius.pill)
+                      .backgroundColor(AppColors.brandSoft)
                       Text(ri.item.instruction)
                         .id(`step_text_${ri.index}`)
                         .layoutWeight(1)
@@ -114,6 +153,7 @@ export struct StepsPage {
                     .constraintSize({ minHeight: Size.row })
                     .padding({ left: Space.l, right: Space.l, top: Space.s, bottom: Space.s })
                     .alignItems(VerticalAlign.Center)
+                    .backgroundColor($r('app.color.steps_panel'))
                     .onClick(() => {
                       VelaMap.shared().flyTo({ lat: ri.item.lat, lng: ri.item.lng }, 17);
                     })
@@ -125,11 +165,13 @@ export struct StepsPage {
             .id('steps_list')
             .layoutWeight(1)
             .width('100%')
-            .divider({ strokeWidth: 1, color: AppColors.divider, startMargin: Space.l })
+            .padding({ bottom: Space.xl })
+            .divider({ strokeWidth: 1, color: AppColors.divider, startMargin: Space.l + Size.tap + Space.m })
           }
           .layoutWeight(6)
           .width('100%')
-          .backgroundColor(AppColors.surface)
+          .backgroundColor($r('app.color.steps_panel'))
+          .shadow({ radius: Space.l, color: AppColors.scrim, offsetY: -2 })
           .borderRadius({ topLeft: Radius.l, topRight: Radius.l })
           .onAreaChange((oldArea: Area, newArea: Area) => {
             this.panelHeight = Number(newArea.height);
