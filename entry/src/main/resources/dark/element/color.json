@@ -77,6 +77,10 @@
       "value": "#1B1B1D"
     },
     {
+      "name": "directions_fill",
+      "value": "#1E2022"
+    },
+    {
       "name": "place_panel_fill",
       "value": "#1E2022"
     },
