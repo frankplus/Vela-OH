@@ -378,6 +378,8 @@ export struct MapPage {
       }
       .width('100%')
       .padding({ top: Space.xxl + Space.m })
+      .zIndex(2)
+      .hitTestBehavior(HitTestMode.Transparent)
       }
 
       Column() {
@@ -416,6 +418,7 @@ export struct MapPage {
       .width('100%')
       .height('100%')
       .justifyContent(FlexAlign.End)
+      .zIndex(2)
       .hitTestBehavior(HitTestMode.Transparent)
 
       ConfirmDialog({
