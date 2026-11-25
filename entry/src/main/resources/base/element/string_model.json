@@ -1,0 +1,11 @@
+{
+  "string": [
+    { "name": "model_demo_speed", "value": "%d×" },
+    { "name": "model_fmt_mph", "value": "%d mph" },
+    { "name": "model_fmt_kmh", "value": "%d km/h" },
+    { "name": "model_fmt_clock12", "value": "%s:%s %s" },
+    { "name": "model_fmt_clock24", "value": "%s:%s" },
+    { "name": "model_am", "value": "AM" },
+    { "name": "model_pm", "value": "PM" }
+  ]
+}

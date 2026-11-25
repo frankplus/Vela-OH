@@ -194,6 +194,99 @@ export class SettingsStore {
     await this.persist();
   }
 
+  /** Stores it. */
+  async setKeepScreenOn(on: boolean): Promise<void> {
+    this.requirePrefs();
+    this.settings.keepScreenOn = on;
+    await this.persist();
+  }
+
+  /** Stores it. */
+  async setConfirmEndNav(on: boolean): Promise<void> {
+    this.requirePrefs();
+    this.settings.confirmEndNav = on;
+    await this.persist();
+  }
+
+  /** Stores it. */
+  async setVibrateOnTurns(on: boolean): Promise<void> {
+    this.requirePrefs();
+    this.settings.vibrateOnTurns = on;
+    await this.persist();
+  }
+
+  /** Stores it. */
+  async setShowSpeed(on: boolean): Promise<void> {
+    this.requirePrefs();
+    this.settings.showSpeed = on;
+    await this.persist();
+  }
+
+  /** Stores it. */
+  async setDemoDrive(on: boolean): Promise<void> {
+    this.requirePrefs();
+    this.settings.demoDrive = on;
+    await this.persist();
+  }
+
+  /** n is 1, 4 or 10; any other value is refused and the setting stays as it was. */
+  async setDemoSpeed(n: number): Promise<void> {
+    this.requirePrefs();
+    if (n !== 1 && n !== 4 && n !== 10) {
+      hilog.warn(DOMAIN, TAG, 'demo speed refused');
+      return;
+    }
+    this.settings.demoSpeed = n;
+    await this.persist();
+  }
+
+  /** Stores whether the location is simulated and where. LocationSource.setSimulated follows it (the Settings screen calls both). */
+  async setSimLocation(on: boolean, lat: number, lng: number): Promise<void> {
+    this.requirePrefs();
+    this.settings.simLocation = on;
+    this.settings.simLat = lat;
+    this.settings.simLng = lng;
+    await this.persist();
+  }
+
+  /** Stores it. */
+  async setNavMuted(on: boolean): Promise<void> {
+    this.requirePrefs();
+    this.settings.navMuted = on;
+    await this.persist();
+  }
+
+  /** 1×, 4× or 10×. */
+  demoSpeedName(n: number): string {
+    return Res.get('model_demo_speed', n);
+  }
+
+  /** A speed in m/s, rounded, in mph or km/h by useImperial (13.4 m/s: 30 mph or 48 km/h). */
+  formatSpeed(mps: number): string {
+    if (this.useImperial()) {
+      return Res.get('model_fmt_mph', Math.round(mps * 2.236936));
+    }
+    return Res.get('model_fmt_kmh', Math.round(mps * 3.6));
+  }
+
+  /** The local time of an epoch in the system's 12- or 24-hour format: 12:26 PM or 12:26. */
+  formatClock(epochMs: number): string {
+    const d = new Date(epochMs);
+    const h = d.getHours();
+    const mm = d.getMinutes() < 10 ? `0${d.getMinutes()}` : `${d.getMinutes()}`;
+    let is24 = false;
+    try {
+      is24 = i18n.System.is24HourClock();
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, 'clock format unknown: %{public}s', JSON.stringify(e));
+    }
+    if (is24) {
+      return Res.get('model_fmt_clock24', h < 10 ? `0${h}` : `${h}`, mm);
+    }
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return Res.get('model_fmt_clock12', `${h12}`, mm, Res.get(h < 12 ? 'model_am' : 'model_pm'));
+  }
+
   /** theme dark: true; light: false; system: systemDark. */
   isDark(systemDark: boolean): boolean {
     if (this.settings.theme === 'dark') {
