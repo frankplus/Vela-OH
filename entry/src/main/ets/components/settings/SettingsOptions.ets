@@ -37,6 +37,10 @@ export class SettingsOptions {
       for (const v of ['row', 'hidden']) {
         out.push(new SettingsOpt(v, store.chipsName(v)));
       }
+    } else if (kind === 'demospeed') {
+      out.push(new SettingsOpt('1', $r('app.string.settings_demo_speed_1')));
+      out.push(new SettingsOpt('4', $r('app.string.settings_demo_speed_4')));
+      out.push(new SettingsOpt('10', $r('app.string.settings_demo_speed_10')));
     }
     return out;
   }
@@ -50,6 +54,8 @@ export class SettingsOptions {
       return $r('app.string.settings_map_look');
     } else if (kind === 'start') {
       return $r('app.string.settings_start_view');
+    } else if (kind === 'demospeed') {
+      return $r('app.string.settings_demo_speed');
     }
     return $r('app.string.settings_category_chips');
   }
@@ -65,6 +71,8 @@ export class SettingsOptions {
       return s.mapLook;
     } else if (kind === 'start') {
       return s.startView;
+    } else if (kind === 'demospeed') {
+      return `${s.demoSpeed}`;
     }
     return s.categoryChips;
   }
@@ -79,6 +87,8 @@ export class SettingsOptions {
       await store.setMapLook(value);
     } else if (kind === 'start') {
       await store.setStartView(value);
+    } else if (kind === 'demospeed') {
+      await store.setDemoSpeed(parseInt(value));
     } else {
       await store.setCategoryChips(value);
     }

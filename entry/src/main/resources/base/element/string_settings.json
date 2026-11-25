@@ -1,0 +1,21 @@
+{
+  "string": [
+    { "name": "settings_section_diagnostics", "value": "Diagnostics" },
+    { "name": "settings_section_navigation", "value": "Navigation" },
+    { "name": "settings_demo_drive", "value": "Simulate driving (demo)" },
+    { "name": "settings_demo_drive_hint", "value": "Start drives the planned route as a simulation instead of using GPS. Turn off to navigate for real." },
+    { "name": "settings_demo_speed", "value": "Demo speed" },
+    { "name": "settings_demo_speed_1", "value": "1×" },
+    { "name": "settings_demo_speed_4", "value": "4×" },
+    { "name": "settings_demo_speed_10", "value": "10×" },
+    { "name": "settings_sim_location", "value": "Simulate my location (demo)" },
+    { "name": "settings_sim_location_hint", "value": "Pretends you're at the map's center, for demos and screenshots. Turn off to use real GPS." },
+    { "name": "settings_keep_screen_on", "value": "Keep screen on while navigating" },
+    { "name": "settings_keep_screen_on_hint", "value": "Keeps the screen awake during turn-by-turn." },
+    { "name": "settings_confirm_end_nav", "value": "Ask before ending navigation" },
+    { "name": "settings_confirm_end_nav_hint", "value": "Back during a drive always asks first. With this on, the red X asks too" },
+    { "name": "settings_vibrate_on_turns", "value": "Vibrate on turns" },
+    { "name": "settings_vibrate_on_turns_hint", "value": "Direction-coded buzzes at each turn, distinct for left vs right, so you can follow a route by feel." },
+    { "name": "settings_show_speed", "value": "Show speed" }
+  ]
+}

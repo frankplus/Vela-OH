@@ -7,6 +7,8 @@ import { HistoryStore } from '../model/HistoryStore';
 import { DirectionsStore } from '../model/DirectionsStore';
 import { AppSettings } from '../model/AppSettings';
 import { SettingsOpt, SettingsOptions } from '../components/settings/SettingsOptions';
+import { VelaMap } from '../map/VelaMap';
+import { LocationSource } from '../model/location/LocationSource';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
 @ComponentV2
@@ -92,6 +94,64 @@ export struct SettingsPage {
         title: $r('app.string.settings_units'),
         value: this.settings.units.length >= 0 ? this.store.unitsName() : '',
         valueId: 'settings_units_value', eid: 'settings_units', onTap: () => { this.openChoice('units'); }
+      })
+    }.backgroundColor(AppColors.surface).borderRadius(Radius.l)
+  }
+
+  private async setSim(on: boolean): Promise<void> {
+    const cam = VelaMap.shared().camera;
+    const lat = on ? cam.lat : this.settings.simLat;
+    const lng = on ? cam.lng : this.settings.simLng;
+    await this.run(async () => {
+      await this.store.setSimLocation(on, lat, lng);
+      LocationSource.getInstance().setSimulated(on, lat, lng);
+    });
+  }
+
+  @Builder
+  diagnosticsGroup() {
+    SectionHeader({ title: $r('app.string.settings_section_diagnostics') })
+    Column() {
+      ToggleRow({
+        title: $r('app.string.settings_demo_drive'), subtitle: $r('app.string.settings_demo_drive_hint'),
+        isOn: this.settings.demoDrive, eid: 'settings_demo_drive',
+        onChange: (on: boolean) => { this.run(async () => { await this.store.setDemoDrive(on); }); }
+      })
+      ListRow({
+        title: $r('app.string.settings_demo_speed'), value: this.store.demoSpeedName(this.settings.demoSpeed),
+        valueId: 'settings_demo_speed_value', eid: 'settings_demo_speed',
+        onTap: () => { this.openChoice('demospeed'); }
+      })
+      ToggleRow({
+        title: $r('app.string.settings_sim_location'), subtitle: $r('app.string.settings_sim_location_hint'),
+        isOn: this.settings.simLocation, eid: 'settings_sim_location',
+        onChange: (on: boolean) => { this.setSim(on); }
+      })
+    }.backgroundColor(AppColors.surface).borderRadius(Radius.l)
+  }
+
+  @Builder
+  navigationGroup() {
+    SectionHeader({ title: $r('app.string.settings_section_navigation') })
+    Column() {
+      ToggleRow({
+        title: $r('app.string.settings_keep_screen_on'), subtitle: $r('app.string.settings_keep_screen_on_hint'),
+        isOn: this.settings.keepScreenOn, eid: 'settings_keep_screen_on',
+        onChange: (on: boolean) => { this.run(async () => { await this.store.setKeepScreenOn(on); }); }
+      })
+      ToggleRow({
+        title: $r('app.string.settings_confirm_end_nav'), subtitle: $r('app.string.settings_confirm_end_nav_hint'),
+        isOn: this.settings.confirmEndNav, eid: 'settings_confirm_end_nav',
+        onChange: (on: boolean) => { this.run(async () => { await this.store.setConfirmEndNav(on); }); }
+      })
+      ToggleRow({
+        title: $r('app.string.settings_vibrate_on_turns'), subtitle: $r('app.string.settings_vibrate_on_turns_hint'),
+        isOn: this.settings.vibrateOnTurns, eid: 'settings_vibrate_on_turns',
+        onChange: (on: boolean) => { this.run(async () => { await this.store.setVibrateOnTurns(on); }); }
+      })
+      ToggleRow({
+        title: $r('app.string.settings_show_speed'), isOn: this.settings.showSpeed, eid: 'settings_show_speed',
+        onChange: (on: boolean) => { this.run(async () => { await this.store.setShowSpeed(on); }); }
       })
     }.backgroundColor(AppColors.surface).borderRadius(Radius.l)
   }
@@ -193,6 +253,8 @@ export struct SettingsPage {
           Scroll() {
             Column() {
               this.appearanceGroup()
+              this.diagnosticsGroup()
+              this.navigationGroup()
               this.mapGroup()
               this.routesGroup()
               this.searchGroup()
