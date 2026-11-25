@@ -1,0 +1,23 @@
+[
+ "entry/src/main/ets/map/MapStyle.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/map/MapStyle.ets||To use this API, you need to apply for the permissions: ohos.permission.INTERNET",
+ "entry/src/main/ets/model/Support.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/model/Support.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/model/Support.ets||To use this API, you need to apply for the permissions: ohos.permission.INTERNET",
+ "entry/src/main/ets/screens/DirectionsPage.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/screens/LayersPage.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/screens/LayersPage.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/screens/MapPage.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/screens/MapPage.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/screens/MapPage.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/screens/MapPage.ets||To use this API, you need to apply for the permissions: ohos.permission.APPROXIMATELY_LOCATION",
+ "entry/src/main/ets/screens/PlacePage.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/screens/PlacePage.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/screens/ResultsPage.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/screens/ResultsPage.ets||'getStringSync' has been deprecated.",
+ "entry/src/main/ets/screens/SavedPage.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/screens/SearchPage.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/screens/SearchPage.ets||To use this API, you need to apply for the permissions: ohos.permission.APPROXIMATELY_LOCATION",
+ "entry/src/main/ets/screens/SearchPage.ets||Function may throw exceptions. Special handling is required.",
+ "entry/src/main/ets/screens/SettingsPage.ets||Function may throw exceptions. Special handling is required."
+]
