@@ -68,8 +68,27 @@ export interface Insets {
   right: number;
 }
 
+/** A point on the MapView, vp. */
+export interface ScreenPoint {
+  x: number;
+  y: number;
+}
+
+/** Where the follow camera goes: center, zoom, bearing and pitch in degrees, padding in vp. */
+export interface CameraTarget {
+  center: GeoPoint;
+  zoom: number;
+  bearing: number;
+  pitch: number;
+  padding: Insets;
+}
+
 /** What a screen hears from the map. Every member is optional. */
 export interface MapListener {
+  /** The camera moved: at most once a frame during gestures and animations. */
+  onCameraChanged?: (camera: CameraState) => void;
+  /** A gesture began: 'pan', 'pinch', 'rotate', 'tilt' or 'doubleTap'. */
+  onUserGesture?: (kind: string) => void;
   /** A single tap on the map. */
   onTap?: (tap: MapTap) => void;
   /** A long press: Vela drops a pin there. */

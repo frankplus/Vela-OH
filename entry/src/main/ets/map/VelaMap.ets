@@ -29,15 +29,19 @@ import {
   RenderedFeature,
   SourceFeature,
 } from '@maplibre/native-ffi';
-import { GeoPoint, PinKind, MapPin, RouteLine, MapFeature, MapTap, CameraState, Insets, MapListener } from './MapTypes';
+import {
+  GeoPoint, PinKind, MapPin, RouteLine, MapFeature, MapTap, CameraState, Insets, MapListener, CameraTarget, ScreenPoint,
+} from './MapTypes';
 import { MapController } from './MapController';
-import { UserMoveTracker } from './MapLogic';
+import { splitPolyline, SplitLine, UserMoveTracker } from './MapLogic';
 import { B3D_TILT_OFF, B3D_TILT_ON, BUILDINGS_3D, hx, isDarkLook, loadStyle, MapLook, styleUrlOf } from './MapStyle';
 
 const TAG = 'VelaMap';
 const DOMAIN = 0x0000;
 
-export type { GeoPoint, PinKind, MapPin, RouteLine, MapFeature, MapTap, CameraState, Insets, MapListener } from './MapTypes';
+export type {
+  GeoPoint, PinKind, MapPin, RouteLine, MapFeature, MapTap, CameraState, Insets, MapListener, CameraTarget, ScreenPoint,
+} from './MapTypes';
 
 type Json = Record<string, Object>;
 
@@ -62,6 +66,11 @@ const BASEMAP = 'openmaptiles';
 const PINS = 'vela-pins';
 const ROUTES = 'vela-routes';
 const ME = 'vela-me';
+const NAV = 'vela-nav';
+const DOT_BLUE = 0x4285f4;
+const DOT_GREY = 0x9aa0a6;
+const STOP_RED = 0xea4335;
+const START_TEAL = 0x14857a;
 /** Half the side of the box a tap looks in, vp. */
 const TAP_SLOP = 12;
 
@@ -93,6 +102,11 @@ export class VelaMap {
   private routes: RouteLine[] = [];
   private me: GeoPoint | null = null;
   private meAccuracy = 0;
+  private meStale = false;
+  private meVisible = true;
+  private navRoute: GeoPoint[] | null = null;
+  private navTravelled = 0;
+  private frameTimer = -1;
   private insets: Insets = { top: 0, bottom: 0, left: 0, right: 0 };
   private pendingCamera: CameraState | undefined = { lat: 20, lng: 0, zoom: 1.5, bearing: 0, pitch: 0 };
   private lastCamera: CameraState = { lat: 20, lng: 0, zoom: 1.5, bearing: 0, pitch: 0 };
@@ -203,6 +217,7 @@ export class VelaMap {
       east = Math.max(east, p.lng);
     }
     const pad = 48;
+    // Inside the insets: a panel's height is not part of the view the route is fitted to.
     map.discarding.fitCameraToLatLngBounds(
       { southwest: { latitude: south, longitude: west }, northeast: { latitude: north, longitude: east } },
       {
@@ -215,6 +230,7 @@ export class VelaMap {
             right: this.insets.right + pad,
           },
           bearing: 0,
+          pitch: 0,
         },
         animation: { durationMs: 600 },
       });
@@ -240,8 +256,86 @@ export class VelaMap {
   setRotateEnabled(on: boolean): void {
     this.rotateOn = on;
     if (!on) {
-      this.resetNorth();
+      // Only the bearing: a tilted map stays tilted.
+      this.map?.discarding.updateCamera({
+        mode: CameraUpdateMode.ease,
+        camera: { bearing: 0 },
+        animation: { durationMs: 400 },
+      });
     }
+  }
+
+  /** The follow camera: moves to the target with an animation of durationMs, or at once when it is 0. */
+  easeTo(target: CameraTarget, durationMs: number): void {
+    const map = this.map;
+    const zoom = Math.max(0, Math.min(22, target.zoom));
+    const pitch = Math.max(0, Math.min(60, target.pitch));
+    if (map === undefined) {
+      this.pendingCamera = { lat: target.center.lat, lng: target.center.lng, zoom: zoom, bearing: target.bearing, pitch: pitch };
+      this.lastCamera = this.pendingCamera;
+      return;
+    }
+    map.discarding.updateCamera({
+      mode: durationMs > 0 ? CameraUpdateMode.ease : CameraUpdateMode.jump,
+      camera: {
+        center: { latitude: target.center.lat, longitude: target.center.lng },
+        zoom: zoom,
+        bearing: target.bearing,
+        pitch: pitch,
+        padding: {
+          top: target.padding.top, bottom: target.padding.bottom, left: target.padding.left, right: target.padding.right,
+        },
+      },
+      animation: durationMs > 0 ? { durationMs: durationMs } : undefined,
+    });
+  }
+
+  /** The camera's tilt now, degrees. */
+  pitchNow(): number {
+    return (this.readCamera() ?? this.lastCamera).pitch;
+  }
+
+  /** MapView's gestures report a gesture's start here. */
+  emitGesture(kind: string): void {
+    hilog.info(DOMAIN, TAG, 'gesture %{public}s', kind);
+    for (const l of this.listeners.slice()) {
+      if (l.onUserGesture !== undefined) {
+        l.onUserGesture(kind);
+      }
+    }
+  }
+
+  /** Where a coordinate is on the MapView, vp; null before the map is ready. */
+  screenPoint(p: GeoPoint): ScreenPoint | null {
+    const map = this.map;
+    if (map === undefined) {
+      return null;
+    }
+    try {
+      const projection = MapProjectionHandle.create(map.getSnapshot().view);
+      const s = projection.pixelForLatLng({ latitude: p.lat, longitude: p.lng });
+      projection.release();
+      return { x: s.x, y: s.y };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /**
+   * The route in navigation. While it is set only this line is drawn (setRoutes' lines are kept, hidden);
+   * null brings them back.
+   */
+  setNavRoute(points: GeoPoint[] | null): void {
+    this.navRoute = points;
+    this.navTravelled = 0;
+    this.syncRoutes();
+    this.syncNav();
+  }
+
+  /** The part of the navigation route already driven, in meters from its start: grey, the rest blue. */
+  setNavProgress(travelledM: number): void {
+    this.navTravelled = Math.max(0, travelledM);
+    this.syncNav();
   }
 
   get rotateEnabled(): boolean {
@@ -298,9 +392,16 @@ export class VelaMap {
   }
 
   /** The blue dot where the user is, or none; accuracy in meters (0 when unknown). */
-  setUserLocation(point: GeoPoint | null, accuracyMeters: number): void {
+  setUserLocation(point: GeoPoint | null, accuracyMeters: number, stale: boolean = false): void {
     this.me = point;
     this.meAccuracy = accuracyMeters;
+    this.meStale = stale;
+    this.syncMe();
+  }
+
+  /** Shows or hides the dot (navigation draws its own arrow). */
+  setUserDotVisible(on: boolean): void {
+    this.meVisible = on;
     this.syncMe();
   }
 
@@ -511,6 +612,7 @@ export class VelaMap {
     this.gateExtrusions();
     this.addOverlayLayers(map);
     this.syncRoutes();
+    this.syncNav();
     this.syncMe();
     this.syncPins();
     hilog.info(DOMAIN, TAG, 'style loaded look=%{public}s dark=%{public}s', this.lookNow, String(this.dark));
@@ -522,6 +624,7 @@ export class VelaMap {
     map.discarding.addGeoJsonSource(ROUTES, { maxZoom: 18 });
     map.discarding.addGeoJsonSource(ME, {});
     map.discarding.addGeoJsonSource(PINS, { maxZoom: 18 });
+    map.discarding.addGeoJsonSource(NAV, { maxZoom: 18 });
     const routeJoin = '"layout": { "line-join": "round", "line-cap": "round" }';
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-route-alt-casing", "type": "line", "source": "${ROUTES}",
       "filter": ["==", ["get", "selected"], false], ${routeJoin},
@@ -535,18 +638,45 @@ export class VelaMap {
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-route", "type": "line", "source": "${ROUTES}",
       "filter": ["==", ["get", "selected"], true], ${routeJoin},
       "paint": { "line-color": "${hx(0x1f6feb)}", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 5, 16, 10] } }`), before);
+    map.discarding.addStyleLayerJson(layer(`{ "id": "vela-nav-casing", "type": "line", "source": "${NAV}", ${routeJoin},
+      "paint": { "line-color": ["match", ["get", "part"], "done", "${hx(0x7d848c)}", "${night ? hx(0x0b3d91) : hx(0x1557b0)}"],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 8, 7, 16, 16] } }`), before);
+    map.discarding.addStyleLayerJson(layer(`{ "id": "vela-nav-line", "type": "line", "source": "${NAV}", ${routeJoin},
+      "paint": { "line-color": ["match", ["get", "part"], "done", "${hx(DOT_GREY)}", "${hx(0x1f6feb)}"],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 8, 5, 16, 11] } }`), before);
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-me-accuracy", "type": "circle", "source": "${ME}",
-      "paint": { "circle-color": "${hx(0x1a73e8)}", "circle-opacity": 0.15, "circle-stroke-color": "${hx(0x1a73e8)}",
+      "paint": { "circle-color": ["case", ["get", "stale"], "${hx(DOT_GREY)}", "${hx(DOT_BLUE)}"], "circle-opacity": 0.15,
+        "circle-stroke-color": ["case", ["get", "stale"], "${hx(DOT_GREY)}", "${hx(DOT_BLUE)}"],
         "circle-stroke-opacity": 0.3, "circle-stroke-width": 1, "circle-pitch-alignment": "map",
         "circle-radius": ["interpolate", ["exponential", 2], ["zoom"], 0, 0, 22,
           ["/", ["*", ["get", "accuracy"], 2147483648], ["*", 40075016.686, ["get", "cosLat"]]]] } }`));
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-me", "type": "circle", "source": "${ME}",
-      "paint": { "circle-color": "${hx(0x1a73e8)}", "circle-radius": 7, "circle-stroke-color": "${hx(0xffffff)}", "circle-stroke-width": 2.5 } }`));
+      "paint": { "circle-color": ["case", ["get", "stale"], "${hx(DOT_GREY)}", "${hx(DOT_BLUE)}"], "circle-radius": 7,
+        "circle-stroke-color": "${hx(0xffffff)}", "circle-stroke-width": 2.5 } }`));
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-pins", "type": "circle", "source": "${PINS}",
+      "filter": ["!", ["in", ["get", "kind"], ["literal", ["start", "stop"]]]],
       "paint": {
         "circle-color": ["match", ["get", "kind"], "start", "${hx(0x1e8e3e)}", "stop", "${hx(0xf2a65a)}", "saved", "${hx(0x14857a)}", "${hx(0xea4335)}"],
         "circle-radius": ["case", ["any", ["get", "selected"], ["==", ["get", "kind"], "place"]], 11, 7],
         "circle-stroke-color": "${hx(0xffffff)}", "circle-stroke-width": 2 } }`));
+    // The destination: a red pin of stacked circles, its tip on the point (the head 18 px above it).
+    const stopLayers: number[][] = [[0, 2.5, 0], [-4, 3.5, 0], [-8, 5, 0], [-13, 7.5, 2], [-18, 9, 2]];
+    stopLayers.forEach((s: number[], i: number) => {
+      map.discarding.addStyleLayerJson(layer(`{ "id": "vela-pins-stop-${i}", "type": "circle", "source": "${PINS}",
+        "filter": ["==", ["get", "kind"], "stop"],
+        "paint": { "circle-color": "${hx(STOP_RED)}", "circle-radius": ${s[1]}, "circle-translate": [0, ${s[0]}],
+          "circle-translate-anchor": "viewport", "circle-pitch-alignment": "viewport",
+          "circle-stroke-color": "${hx(0xffffff)}", "circle-stroke-width": ${i === 4 ? 2 : 0} } }`));
+    });
+    map.discarding.addStyleLayerJson(layer(`{ "id": "vela-pins-stop-centre", "type": "circle", "source": "${PINS}",
+      "filter": ["==", ["get", "kind"], "stop"],
+      "paint": { "circle-color": "${hx(0xffffff)}", "circle-radius": 3.5, "circle-translate": [0, -18],
+        "circle-translate-anchor": "viewport", "circle-pitch-alignment": "viewport" } }`));
+    // The start: a hollow teal circle.
+    map.discarding.addStyleLayerJson(layer(`{ "id": "vela-pins-start", "type": "circle", "source": "${PINS}",
+      "filter": ["==", ["get", "kind"], "start"],
+      "paint": { "circle-color": "${hx(0xffffff)}", "circle-radius": 6, "circle-stroke-color": "${hx(START_TEAL)}",
+        "circle-stroke-width": 4, "circle-pitch-alignment": "viewport" } }`));
     map.discarding.addStyleLayerJson(layer(`{ "id": "vela-pins-label", "type": "symbol", "source": "${PINS}",
       "layout": { "text-field": ["get", "title"], "text-font": ["Noto Sans Bold"], "text-size": 12,
         "text-anchor": "top", "text-offset": [0, 1.1], "text-max-width": 9, "text-optional": true,
@@ -578,7 +708,8 @@ export class VelaMap {
     }
     const data = new FeatureCollection();
     // The selected route last, so it draws over the alternates where they share a road.
-    const ordered = this.routes.filter((r: RouteLine) => !r.selected).concat(this.routes.filter((r: RouteLine) => r.selected));
+    // While a navigation route is set, only it is drawn: the routes are kept and come back on null.
+    const ordered = this.navRoute !== null ? new Array<RouteLine>() : this.routes.filter((r: RouteLine) => !r.selected).concat(this.routes.filter((r: RouteLine) => r.selected));
     for (const route of ordered) {
       if (route.points.length < 2) {
         continue;
@@ -595,6 +726,33 @@ export class VelaMap {
       selected === undefined ? 'none' : selected.id);
   }
 
+  private syncNav(): void {
+    const map = this.map;
+    if (map === undefined || !this.styleReady) {
+      return;
+    }
+    const data = new FeatureCollection();
+    const route = this.navRoute;
+    if (route !== null && route.length >= 2) {
+      const split: SplitLine = splitPolyline(route, this.navTravelled);
+      const parts: GeoPoint[][] = [];
+      const names: string[] = ['done', 'ahead'];
+      parts.push(split.done);
+      parts.push(split.ahead);
+      parts.forEach((part: GeoPoint[], i: number) => {
+        if (part.length < 2) {
+          return;
+        }
+        const f = new Feature();
+        f.geometry.type = 'LineString';
+        f.geometry.coordinates = part.map((p: GeoPoint) => [p.lng, p.lat]);
+        f.properties = { 'part': names[i] };
+        data.features.push(f);
+      });
+    }
+    map.discarding.setGeoJsonSourceData(NAV, data);
+  }
+
   private syncMe(): void {
     const map = this.map;
     if (map === undefined || !this.styleReady) {
@@ -602,10 +760,10 @@ export class VelaMap {
     }
     const data = new FeatureCollection();
     const me = this.me;
-    if (me !== null) {
+    if (me !== null && this.meVisible) {
       const f = new Feature();
       f.geometry.coordinates = [me.lng, me.lat];
-      f.properties = { 'accuracy': this.meAccuracy, 'cosLat': Math.cos(me.lat * Math.PI / 180) };
+      f.properties = { 'accuracy': this.meAccuracy, 'cosLat': Math.cos(me.lat * Math.PI / 180), 'stale': this.meStale };
       data.features.push(f);
     }
     map.discarding.setGeoJsonSourceData(ME, data);
@@ -631,6 +789,21 @@ export class VelaMap {
   }
 
   private onCameraChanged(): void {
+    // At most once a frame to the listeners that follow the camera.
+    if (this.frameTimer < 0 && this.listeners.some((l: MapListener) => l.onCameraChanged !== undefined)) {
+      this.frameTimer = setTimeout(() => {
+        this.frameTimer = -1;
+        const live = this.readCamera();
+        if (live === undefined) {
+          return;
+        }
+        for (const l of this.listeners.slice()) {
+          if (l.onCameraChanged !== undefined) {
+            l.onCameraChanged(live);
+          }
+        }
+      }, 16);
+    }
     if (this.idleTimer >= 0) {
       clearTimeout(this.idleTimer);
     }
@@ -703,7 +876,7 @@ export class VelaMap {
       const feature = rf.feature as Json;
       const props = (feature['properties'] ?? {}) as Json;
       const point = this.pointOf(feature);
-      if (rf.layerId === 'vela-pins' || rf.layerId === 'vela-pins-label') {
+      if (rf.layerId.startsWith('vela-pins')) {
         return {
           source: 'pin', id: String(props['pinId'] ?? ''), name: String(props['title'] ?? ''),
           category: '', lat: point.lat, lng: point.lng,
