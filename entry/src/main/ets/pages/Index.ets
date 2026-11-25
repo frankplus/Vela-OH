@@ -5,6 +5,7 @@ import { ResultsPage } from '../screens/ResultsPage';
 import { PlacePage } from '../screens/PlacePage';
 import { DirectionsPage } from '../screens/DirectionsPage';
 import { StepsPage } from '../screens/StepsPage';
+import { NavigationPage } from '../screens/NavigationPage';
 import { SavedPage } from '../screens/SavedPage';
 import { LayersPage } from '../screens/LayersPage';
 import { SettingsPage } from '../screens/SettingsPage';
@@ -30,6 +31,8 @@ struct Index {
       DirectionsPage()
     } else if (name === 'Steps') {
       StepsPage()
+    } else if (name === 'Navigation') {
+      NavigationPage()
     } else if (name === 'Saved') {
       SavedPage()
     } else if (name === 'Layers') {

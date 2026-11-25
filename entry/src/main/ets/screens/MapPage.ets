@@ -1,12 +1,13 @@
 // Screen "Map": the full-size map with the search pill, category chips, layer, compass and locate buttons,
 // the scale bar and the credit over it.
-import { abilityAccessCtrl, bundleManager, common, Permissions } from '@kit.AbilityKit';
-import { geoLocationManager } from '@kit.LocationKit';
+import { common } from '@kit.AbilityKit';
+import { uiObserver } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppColors, Radius, Size, Space, Type } from '../theme/Theme';
-import { Icons } from '../kit/Kit';
+import { ConfirmDialog, Icons } from '../kit/Kit';
 import { MapView } from '../map/MapView';
-import { CameraState, MapFeature, MapListener, MapTap, VelaMap } from '../map/VelaMap';
+import { CameraState, GeoPoint, MapFeature, MapListener, MapTap, VelaMap } from '../map/VelaMap';
+import { Fix, LocationSource } from '../model/location/LocationSource';
 import { MapLook } from '../map/MapStyle';
 import { AppSettings } from '../model/AppSettings';
 import { Place } from '../model/Place';
@@ -16,7 +17,6 @@ import { HomeShown } from '../common/BackBridge';
 import { CategoryChip, RoundMapButton, ScaleBarView } from '../components/map/MapParts';
 
 const TAG = 'MapPage';
-const PERMISSIONS: Permissions[] = ['ohos.permission.APPROXIMATELY_LOCATION', 'ohos.permission.LOCATION'];
 const METRIC_STEPS: number[] = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000,
   200000, 500000, 1000000, 2000000, 5000000];
 const FEET_STEPS: number[] = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
@@ -37,9 +37,21 @@ export struct MapPage {
   private search: SearchStore = SearchStore.getInstance();
   private velaMap: VelaMap = VelaMap.shared();
   @Local panelOpen: boolean = false;
-  private panelTimer: number = -1;
-  private asked: boolean = false;
+  @Local locationOff: boolean = false;
+  private navOpen: boolean = false;
+  private staleTimer: number = -1;
+  private following: boolean = false;
+  private pending: string = 'none';
+  private locSource: LocationSource = LocationSource.getInstance();
+  private switchCb: (info: uiObserver.NavDestinationSwitchInfo) => void =
+    (info: uiObserver.NavDestinationSwitchInfo) => { this.onSwitch(info); };
+  private fixCb: (fix: Fix) => void = (fix: Fix) => { this.onFix(fix); };
   private listener: MapListener = {
+    onUserGesture: (kind: string) => {
+      if (kind === 'pan') {
+        this.following = false;
+      }
+    },
     onTap: (tap: MapTap) => { this.onMapTap(tap); },
     onLongPress: (tap: MapTap) => { this.onMapLongPress(tap); },
     onCameraIdle: (camera: CameraState) => { this.onIdle(camera); }
@@ -61,7 +73,9 @@ export struct MapPage {
       this.velaMap.jumpTo({ lat: camera.lat, lng: camera.lng }, camera.zoom);
     }
     this.applySettings();
-    this.panelTimer = setInterval(() => { this.refreshPanel(); }, 150);
+    this.getUIContext().getUIObserver().on('navDestinationSwitch', this.switchCb);
+    this.staleTimer = setInterval(() => { this.pushDot(); }, 4000);
+    this.locSource.addListener(this.fixCb);
     this.velaMap.addListener(this.listener);
     this.onIdle(this.velaMap.camera);
     HomeShown.set(() => { this.applySettings(); this.updateScale(); });
@@ -70,17 +84,45 @@ export struct MapPage {
     }
   }
 
-  private refreshPanel(): void {
-    const names: string[] = this.pathStack.getAllPathName();
-    let open = false;
-    for (const n of names) {
-      if (n === 'Results' || n === 'Place' || n === 'Directions' || n === 'Steps' || n === 'Layers') {
-        open = true;
+  private onSwitch(info: uiObserver.NavDestinationSwitchInfo): void {
+    const to: uiObserver.NavDestinationInfo | NavBar = info.to;
+    let name = '';
+    if (typeof to !== 'string') {
+      const n: ResourceStr = to.name;
+      if (typeof n === 'string') {
+        name = n;
       }
     }
-    if (open !== this.panelOpen) {
-      this.panelOpen = open;
+    this.navOpen = name === 'Navigation';
+    this.panelOpen = name === 'Results' || name === 'Place' || name === 'Directions' || name === 'Steps' ||
+      name === 'Layers' || name === 'Navigation';
+  }
+
+  /** The dot follows every fix; Navigation draws its own while it is open. */
+  private onFix(fix: Fix): void {
+    if (this.navOpen || fix.source === 'replay') {
+      return;
     }
+    this.velaMap.setUserLocation({ lat: fix.lat, lng: fix.lng }, fix.accuracyM, this.locSource.isStale());
+    const point: GeoPoint = { lat: fix.lat, lng: fix.lng };
+    if (this.pending === 'fly') {
+      this.pending = 'none';
+      this.following = true;
+      this.velaMap.flyTo(point, 16);
+    } else if (this.pending === 'jump') {
+      this.pending = 'none';
+      this.velaMap.jumpTo(point, 15);
+    } else if (this.following) {
+      this.velaMap.flyTo(point);
+    }
+  }
+
+  private pushDot(): void {
+    const fix = this.locSource.lastFix();
+    if (fix === null || this.navOpen) {
+      return;
+    }
+    this.velaMap.setUserLocation({ lat: fix.lat, lng: fix.lng }, fix.accuracyM, this.locSource.isStale());
   }
 
   aboutToDisappear(): void {
@@ -89,9 +131,11 @@ export struct MapPage {
       appCtx.off('environment', this.envCallbackId);
       this.envCallbackId = -1;
     }
-    if (this.panelTimer >= 0) {
-      clearInterval(this.panelTimer);
-      this.panelTimer = -1;
+    this.getUIContext().getUIObserver().off('navDestinationSwitch', this.switchCb);
+    this.locSource.removeListener(this.fixCb);
+    if (this.staleTimer >= 0) {
+      clearInterval(this.staleTimer);
+      this.staleTimer = -1;
     }
     this.velaMap.removeListener(this.listener);
     HomeShown.set(null);
@@ -208,58 +252,34 @@ export struct MapPage {
     this.getUIContext().getPromptAction().showToast({ message: message });
   }
 
-  private async hasPermission(): Promise<boolean> {
-    try {
-      const info = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION);
-      const atManager = abilityAccessCtrl.createAtManager();
-      const status = atManager.checkAccessTokenSync(info.appInfo.accessTokenId, PERMISSIONS[0]);
-      return status === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED;
-    } catch (e) {
-      return false;
+  /** Where the map opens, Where I am: no permission is asked at launch; a granted one or a simulation is used. */
+  private openAtMe(): void {
+    if (this.settings.simLocation || this.locSource.hasPermission()) {
+      this.pending = 'jump';
+      this.startFixes();
     }
   }
 
-  private async currentFix(): Promise<geoLocationManager.Location> {
-    return geoLocationManager.getCurrentLocation({
-      priority: geoLocationManager.LocationRequestPriority.FIRST_FIX,
-      scenario: geoLocationManager.LocationRequestScenario.UNSET,
-      maxAccuracy: 0,
-      timeoutMs: 10000
-    });
-  }
-
-  private async openAtMe(): Promise<void> {
-    if (!(await this.hasPermission())) {
-      return;
+  private startFixes(): void {
+    if (!this.settings.simLocation && !this.locSource.isRunning()) {
+      this.locSource.startMap();
     }
-    try {
-      const fix = await this.currentFix();
-      this.search.setUserLocation(fix.latitude, fix.longitude);
-      this.velaMap.setUserLocation({ lat: fix.latitude, lng: fix.longitude }, fix.accuracy);
-      this.velaMap.jumpTo({ lat: fix.latitude, lng: fix.longitude }, 15);
-    } catch (e) {
-      hilog.info(0x0000, TAG, 'no fix at start');
+    const last = this.locSource.lastFix();
+    if (last !== null) {
+      this.onFix(last);
     }
   }
 
   private async locate(): Promise<void> {
-    try {
-      if (!(await this.hasPermission())) {
-        const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-        const result = await abilityAccessCtrl.createAtManager().requestPermissionsFromUser(ctx, PERMISSIONS);
-        if (result.authResults.indexOf(abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED) < 0) {
-          this.toast($r('app.string.map_no_location'));
-          return;
-        }
+    if (!this.settings.simLocation && !this.locSource.hasPermission()) {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      if (!(await this.locSource.requestPermission(ctx))) {
+        this.locationOff = true;
+        return;
       }
-      const fix = await this.currentFix();
-      this.search.setUserLocation(fix.latitude, fix.longitude);
-      this.velaMap.setUserLocation({ lat: fix.latitude, lng: fix.longitude }, fix.accuracy);
-      this.velaMap.flyTo({ lat: fix.latitude, lng: fix.longitude }, 15);
-    } catch (e) {
-      hilog.info(0x0000, TAG, 'location unavailable');
-      this.toast($r('app.string.map_no_location'));
     }
+    this.pending = 'fly';
+    this.startFixes();
   }
 
   build() {
@@ -304,8 +324,9 @@ export struct MapPage {
           .accessibilityText($r('app.string.map_settings'))
           .onClick(() => { this.pathStack.pushPathByName('Settings', ''); })
         }
-        .width('100%')
+        .width(`calc(100% - ${Space.m * 2}vp)`)
         .height(Size.button)
+        .margin({ left: Space.m })
         .padding({ right: Space.s })
         .borderRadius(Radius.pill)
         .backgroundColor($r('app.color.map_overlay_surface'))
@@ -325,7 +346,7 @@ export struct MapPage {
                 })
               }, (kind: string) => kind)
             }
-            .padding({ top: Space.xs, bottom: Space.s, right: Space.xl })
+            .padding({ top: Space.xs, bottom: Space.s, left: Space.m })
           }
           .scrollable(ScrollDirection.Horizontal)
           .scrollBar(BarState.Off)
@@ -353,9 +374,10 @@ export struct MapPage {
           }
         }
         .width('100%')
+        .padding({ left: Space.m, right: Space.m })
       }
       .width('100%')
-      .padding({ left: Space.m, right: Space.m, top: Space.xxl + Space.m })
+      .padding({ top: Space.xxl + Space.m })
       }
 
       Column() {
@@ -395,6 +417,14 @@ export struct MapPage {
       .height('100%')
       .justifyContent(FlexAlign.End)
       .hitTestBehavior(HitTestMode.Transparent)
+
+      ConfirmDialog({
+        shown: this.locationOff,
+        title: $r('app.string.map_location_off'),
+        showCancel: false,
+        onConfirm: () => { this.locationOff = false; },
+        onCancel: () => { this.locationOff = false; }
+      })
     }
     .width('100%')
     .height('100%')
