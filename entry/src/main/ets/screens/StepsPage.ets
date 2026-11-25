@@ -227,7 +227,8 @@ export struct StepsPage {
             .id('steps_list')
             .layoutWeight(1)
             .width('100%')
-            .contentEndOffset(this.safeBottom + Space.xl)
+            .padding({ bottom: this.safeBottom + Space.xl })
+            .clip(true)
             .divider({ strokeWidth: 1, color: AppColors.divider, startMargin: Space.l + Size.tap + Space.m })
           }
           .layoutWeight(6)
