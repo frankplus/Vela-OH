@@ -1,0 +1,11 @@
+{
+  "string": [
+    { "name": "directions_start_nav", "value": "Start" },
+    { "name": "directions_location_off", "value": "Location is off. Turn it on for Vela in your phone's settings." },
+    { "name": "directions_alert_ok", "value": "OK" },
+    { "name": "directions_started_from_here", "value": "Starting from where you are" },
+    { "name": "directions_tab_drive_a11y", "value": "Drive %s" },
+    { "name": "directions_tab_walk_a11y", "value": "Walk %s" },
+    { "name": "directions_tab_bike_a11y", "value": "Bike %s" }
+  ]
+}

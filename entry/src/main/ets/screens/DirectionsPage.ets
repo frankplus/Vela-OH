@@ -9,6 +9,8 @@ import { SettingsStore } from '../model/SettingsStore';
 import { Route } from '../model/Route';
 import { Place } from '../model/Place';
 import { GeoPoint, MapPin, RouteLine, VelaMap } from '../map/VelaMap';
+import { NavController } from '../model/nav/NavController';
+import { buildShareWant } from '../components/directions/ShareWant';
 import type { common } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
@@ -41,6 +43,18 @@ export struct DirectionsPage {
       return $r('app.string.directions_walk');
     }
     return this.mode === 'bike' ? $r('app.string.directions_bike') : $r('app.string.directions_drive');
+  }
+
+  private tabDescription(m: string, idx: number): Resource {
+    const t: string = this.times[idx];
+    if (t.length === 0) {
+      return m === 'walk' ? $r('app.string.directions_walk') :
+        (m === 'bike' ? $r('app.string.directions_bike') : $r('app.string.directions_drive'));
+    }
+    if (m === 'walk') {
+      return $r('app.string.directions_tab_walk_a11y', t);
+    }
+    return m === 'bike' ? $r('app.string.directions_tab_bike_a11y', t) : $r('app.string.directions_tab_drive_a11y', t);
   }
 
   private placeText(p: Place): ResourceStr {
@@ -141,16 +155,44 @@ export struct DirectionsPage {
         fit.push({ lat: p.lat, lng: p.lng });
       }
     }
-    const key: string = `${pins.length}|${this.mode}|${this.routes.length}|${fit.length}`;
-    if (fit.length > 0 && key !== this.fitKey) {
+    const key: string = `${pins.length}|${this.mode}|${this.routes.length}|${this.selIdx}|${fit.length}|` +
+      `${Math.round(this.topH)}|${Math.round(this.bottomH)}`;
+    if (fit.length > 0 && this.topH > 0 && this.bottomH > 0 && key !== this.fitKey) {
       this.fitKey = key;
       map.setInsets({ top: this.topH, bottom: this.bottomH, left: 0, right: 0 });
       map.fitPoints(fit, 17);
     }
   }
 
+  // Both heights known: the insets follow them and the camera fits the route again.
   private applyInsets(): void {
     VelaMap.shared().setInsets({ top: this.topH, bottom: this.bottomH, left: 0, right: 0 });
+    if (this.topH > 0 && this.bottomH > 0 && (this.routes.length > 0 || this.dirs.to() !== null)) {
+      this.drawMap();
+    }
+  }
+
+  private async startNav(): Promise<void> {
+    const ctx: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    const result: string = await NavController.getInstance().start(ctx);
+    if (result === 'denied') {
+      this.getUIContext().showAlertDialog({
+        message: $r('app.string.directions_location_off'),
+        autoCancel: true,
+        confirm: { value: $r('app.string.directions_alert_ok'), action: () => {} }
+      });
+      return;
+    }
+    if (result === 'no_route') {
+      return;
+    }
+    if (result === 'started_from_here') {
+      this.getUIContext().getPromptAction().showToast({ message: $r('app.string.directions_started_from_here') });
+    }
+    this.token++;
+    VelaMap.shared().setInsets({ top: 0, bottom: 0, left: 0, right: 0 });
+    this.pathStack.clear(false);
+    this.pathStack.pushPathByName('Navigation', '');
   }
 
   // A dialog destination leaves the page under it drawn: Place's panel would sit behind this one. Place leaves the
@@ -159,9 +201,6 @@ export struct DirectionsPage {
     const names: string[] = this.pathStack.getAllPathName();
     if (names.indexOf('Place') >= 0) {
       this.pathStack.removeByName('Place');
-    }
-    if (names.indexOf('Results') >= 0) {
-      this.pathStack.removeByName('Results');
     }
   }
 
@@ -228,14 +267,14 @@ export struct DirectionsPage {
     if (to === null) {
       return;
     }
-    const text: string = SearchStore.getInstance().shareText(to);
+    let text: string = SearchStore.getInstance().shareText(to);
+    if (this.routes.length > 0) {
+      const r: Route = this.routes[this.selIdx];
+      text = `${text}\n${this.routeTime(r)} (${this.settings.formatDistance(r.distanceM)}) ${r.via}`;
+    }
     try {
       const ctx: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      await ctx.startAbility({
-        action: 'ohos.want.action.sendData',
-        type: 'text/plain',
-        parameters: { 'ohos.extra.param.key.contentTitle': text }
-      });
+      await ctx.startAbility(buildShareWant(text));
     } catch (e) {
       try {
         const data: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
@@ -255,7 +294,7 @@ export struct DirectionsPage {
   modeTab(id: string, timeId: string, idx: number, m: string) {
     Column() {
       Row({ space: Space.xs }) {
-        SymbolGlyph(m === 'drive' ? Icons.car : (m === 'walk' ? Icons.person : Icons.location))
+        SymbolGlyph(m === 'drive' ? Icons.car : (m === 'walk' ? Icons.person : $r('sys.symbol.bicycle')))
           .fontSize(Size.icon)
           .fontColor([this.mode === m ? AppColors.brand : AppColors.iconSecondary])
         Text(this.times[idx].length > 0 ? this.times[idx] : $r('app.string.directions_dash'))
@@ -272,8 +311,9 @@ export struct DirectionsPage {
     }
     .id(id)
     .layoutWeight(1)
-    .accessibilityText(m === 'walk' ? $r('app.string.directions_walk') :
-      (m === 'bike' ? $r('app.string.directions_bike') : $r('app.string.directions_drive')))
+    .accessibilityGroup(true)
+    .accessibilityText(this.tabDescription(m, idx))
+    .accessibilityDescription(this.tabDescription(m, idx))
     .onClick(() => { this.chooseMode(m); })
   }
 
@@ -364,6 +404,18 @@ export struct DirectionsPage {
       .align(Alignment.Top)
       .constraintSize({ maxHeight: Size.row * 3 })
       Row({ space: Space.s }) {
+        Button({ type: ButtonType.Capsule }) {
+          Row({ space: Space.xs }) {
+            SymbolGlyph($r('sys.symbol.navigation')).fontSize(Size.icon).fontColor([AppColors.onBrand])
+            Text($r('app.string.directions_start_nav')).fontSize(Type.body).fontWeight(FontWeight.Medium)
+              .fontColor(AppColors.onBrand)
+          }
+        }
+        .id('start_nav')
+        .height(Size.button)
+        .backgroundColor(AppColors.brand)
+        .layoutWeight(1)
+        .onClick(() => { this.startNav(); })
         SecondaryButton({ label: $r('app.string.directions_steps'), eid: 'directions_steps',
           onTap: () => { this.pathStack.pushPathByName('Steps', ''); } })
           .layoutWeight(1)
@@ -476,7 +528,8 @@ export struct DirectionsPage {
     })
     .onShown(() => {
       this.hidePlace();
-      this.applyInsets();
+      this.fitKey = '';
+      VelaMap.shared().setInsets({ top: this.topH, bottom: this.bottomH, left: 0, right: 0 });
       this.reload();
     })
     .onBackPressed(() => {
