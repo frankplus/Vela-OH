@@ -1,0 +1,14 @@
+{
+  "color": [
+    { "name": "navigation_banner", "value": "#00654F" },
+    { "name": "navigation_banner_ink", "value": "#FFFFFF" },
+    { "name": "navigation_bar", "value": "#FFFFFF" },
+    { "name": "navigation_bar_ink", "value": "#202124" },
+    { "name": "navigation_bar_ink_soft", "value": "#5F6368" },
+    { "name": "navigation_end_ring", "value": "#D93025" },
+    { "name": "navigation_arrow", "value": "#4285F4" },
+    { "name": "navigation_arrow_edge", "value": "#FFFFFF" },
+    { "name": "navigation_pill", "value": "#FFFFFF" },
+    { "name": "navigation_pill_ink", "value": "#00654F" }
+  ]
+}

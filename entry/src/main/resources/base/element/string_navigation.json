@@ -1,0 +1,21 @@
+{
+  "string": [
+    { "name": "navigation_recenter", "value": "Re-center" },
+    { "name": "navigation_end_title", "value": "End navigation?" },
+    { "name": "navigation_end_message", "value": "The route and its stops are cleared." },
+    { "name": "navigation_end_confirm", "value": "End" },
+    { "name": "navigation_keep_going", "value": "Keep going" },
+    { "name": "navigation_end_label", "value": "End navigation" },
+    { "name": "navigation_arrived", "value": "You've arrived" },
+    { "name": "navigation_then", "value": "Then" },
+    { "name": "navigation_rerouting", "value": "Rerouting…" },
+    { "name": "navigation_overview", "value": "Route overview" },
+    { "name": "navigation_mute", "value": "Mute" },
+    { "name": "navigation_unmute", "value": "Unmute" },
+    { "name": "navigation_done", "value": "Done" },
+    { "name": "navigation_heading_up", "value": "Heading up" },
+    { "name": "navigation_north_up", "value": "North up" },
+    { "name": "navigation_steps_label", "value": "Steps" },
+    { "name": "navigation_mute_failed", "value": "Couldn't save the setting." }
+  ]
+}
