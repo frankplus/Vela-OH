@@ -1,0 +1,10 @@
+{
+  "color": [
+    { "name": "navigation_bar", "value": "#101214" },
+    { "name": "navigation_bar_ink", "value": "#E8EAED" },
+    { "name": "navigation_bar_ink_soft", "value": "#9AA0A6" },
+    { "name": "navigation_end_ring", "value": "#F28B82" },
+    { "name": "navigation_pill", "value": "#101214" },
+    { "name": "navigation_pill_ink", "value": "#E8EAED" }
+  ]
+}
