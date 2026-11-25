@@ -34,7 +34,7 @@ export struct FromToCard {
             .width('100%')
             .height(Size.button)
             .fontSize(Type.body)
-            .fontColor(this.noStart ? AppColors.textTertiary : AppColors.textPrimary)
+            .fontColor(this.noStart ? AppColors.textSecondary :AppColors.textPrimary)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .onClick(() => { this.onFrom(); })
