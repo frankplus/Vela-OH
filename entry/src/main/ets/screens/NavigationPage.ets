@@ -25,7 +25,7 @@ const DOMAIN = 0x0000;
 /** The follow camera's ease between two fixes, ms. */
 const FOLLOW_MS = 900;
 const OVERVIEW_REFIT_MS = 4000;
-const ARROW_SIZE = 40;
+const ARROW_SIZE = 48;
 
 @ComponentV2
 export struct NavigationPage {
@@ -101,6 +101,21 @@ export struct NavigationPage {
     if (l !== null) {
       VelaMap.shared().removeListener(l);
       this.listener = null;
+    }
+    this.releaseScreen();
+  }
+
+  private releaseScreen(): void {
+    if (!SettingsStore.getInstance().get().keepScreenOn) {
+      return;
+    }
+    try {
+      const ctx: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      window.getLastWindow(ctx).then((w: window.Window) => w.setWindowKeepScreenOn(false)).catch((e: Error) => {
+        hilog.error(DOMAIN, TAG, 'keep screen off failed: %{public}s', e.message);
+      });
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, 'keep screen off failed: %{public}s', (e as Error).message);
     }
   }
 
@@ -196,6 +211,9 @@ export struct NavigationPage {
     this.arrowX = p.x;
     this.arrowY = p.y;
     this.arrowAngle = arrowRotation(this.nav.headingDeg, this.camBearing);
+    if (!this.arrowShown) {
+      hilog.info(DOMAIN, TAG, 'arrow shown x=%{public}d y=%{public}d', Math.round(p.x), Math.round(p.y));
+    }
     this.arrowShown = true;
   }
 
@@ -296,6 +314,7 @@ export struct NavigationPage {
       padding: { top: 0, bottom: 0, left: 0, right: 0 }
     }, 600);
     DirectionsStore.getInstance().clear();
+    this.releaseScreen();
     this.pathStack.clear();
   }
 
@@ -306,12 +325,6 @@ export struct NavigationPage {
   build() {
     NavDestination() {
       Stack({ alignContent: Alignment.TopStart }) {
-        if (this.arrowShown) {
-          NavArrow()
-            .position({ x: this.arrowX - ARROW_SIZE / 2, y: this.arrowY - ARROW_SIZE / 2 })
-            .rotate({ angle: this.arrowAngle, centerX: '50%', centerY: '50%' })
-            .hitTestBehavior(HitTestMode.None)
-        }
         Column() {
           if (this.nav.phase === 'arrived') {
             NavArrival({ state: this.nav, onDone: () => { this.endNavigation(); } })
@@ -339,6 +352,14 @@ export struct NavigationPage {
         .width('100%')
         .height('100%')
         .hitTestBehavior(HitTestMode.Transparent)
+
+        if (this.arrowShown) {
+          NavArrow()
+            .position({ x: this.arrowX - ARROW_SIZE / 2, y: this.arrowY - ARROW_SIZE / 2 })
+            .rotate({ angle: this.arrowAngle, centerX: '50%', centerY: '50%' })
+            .zIndex(5)
+            .hitTestBehavior(HitTestMode.None)
+        }
 
         ConfirmDialog({
           shown: this.askEnd,

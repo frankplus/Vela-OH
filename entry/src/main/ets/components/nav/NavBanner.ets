@@ -69,6 +69,7 @@ export struct NavBanner {
       .padding({ left: Space.l, right: Space.l, top: Space.l, bottom: Space.l })
       .backgroundColor($r('app.color.navigation_banner'))
       .borderRadius(24)
+      .id('nav_banner')
 
       if (this.state.thenShown) {
         Row({ space: Space.s }) {

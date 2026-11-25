@@ -57,15 +57,17 @@ export struct NavArrow {
   build() {
     Shape() {
       Path()
-        .commands('M 20 3 L 34 35 L 20 28 L 6 35 Z')
+        .width(48)
+        .height(48)
+        .commands('M 24 4 L 41 42 L 24 33 L 7 42 Z')
         .fill($r('app.color.navigation_arrow'))
         .stroke($r('app.color.navigation_arrow_edge'))
         .strokeWidth(3)
         .strokeLineJoin(LineJoinStyle.Round)
     }
-    .width(40)
-    .height(40)
-    .viewPort({ x: 0, y: 0, width: 40, height: 40 })
+    .width(48)
+    .height(48)
+    .viewPort({ x: 0, y: 0, width: 48, height: 48 })
   }
 }
 
@@ -122,5 +124,6 @@ export struct NavArrival {
     .padding(Space.l)
     .backgroundColor($r('app.color.navigation_banner'))
     .borderRadius(24)
+    .id('nav_arrived')
   }
 }
