@@ -14,6 +14,16 @@ export interface AppSettingsData {
   avoidFerries: boolean;
   bikeSafe: boolean;
   categoryChips: string;
+  keepScreenOn: boolean;
+  confirmEndNav: boolean;
+  vibrateOnTurns: boolean;
+  showSpeed: boolean;
+  demoDrive: boolean;
+  demoSpeed: number;
+  simLocation: boolean;
+  simLat: number;
+  simLng: number;
+  navMuted: boolean;
 }
 
 @ObservedV2
@@ -29,6 +39,16 @@ export class AppSettings {
   @Trace avoidFerries: boolean = false;
   @Trace bikeSafe: boolean = true;
   @Trace categoryChips: string = 'row';
+  @Trace keepScreenOn: boolean = true;
+  @Trace confirmEndNav: boolean = false;
+  @Trace vibrateOnTurns: boolean = true;
+  @Trace showSpeed: boolean = true;
+  @Trace demoDrive: boolean = false;
+  @Trace demoSpeed: number = 1;
+  @Trace simLocation: boolean = false;
+  @Trace simLat: number = 0;
+  @Trace simLng: number = 0;
+  @Trace navMuted: boolean = false;
 
   /**
    * JSON.stringify calls this, for one entity or a list of them. Without it the fields are written under internal
@@ -47,6 +67,16 @@ export class AppSettings {
       avoidFerries: this.avoidFerries,
       bikeSafe: this.bikeSafe,
       categoryChips: this.categoryChips,
+      keepScreenOn: this.keepScreenOn,
+      confirmEndNav: this.confirmEndNav,
+      vibrateOnTurns: this.vibrateOnTurns,
+      showSpeed: this.showSpeed,
+      demoDrive: this.demoDrive,
+      demoSpeed: this.demoSpeed,
+      simLocation: this.simLocation,
+      simLat: this.simLat,
+      simLng: this.simLng,
+      navMuted: this.navMuted,
     };
   }
 
@@ -85,6 +115,36 @@ export class AppSettings {
     }
     if (d.categoryChips !== undefined) {
       item.categoryChips = d.categoryChips;
+    }
+    if (d.keepScreenOn !== undefined) {
+      item.keepScreenOn = d.keepScreenOn;
+    }
+    if (d.confirmEndNav !== undefined) {
+      item.confirmEndNav = d.confirmEndNav;
+    }
+    if (d.vibrateOnTurns !== undefined) {
+      item.vibrateOnTurns = d.vibrateOnTurns;
+    }
+    if (d.showSpeed !== undefined) {
+      item.showSpeed = d.showSpeed;
+    }
+    if (d.demoDrive !== undefined) {
+      item.demoDrive = d.demoDrive;
+    }
+    if (d.demoSpeed !== undefined) {
+      item.demoSpeed = d.demoSpeed;
+    }
+    if (d.simLocation !== undefined) {
+      item.simLocation = d.simLocation;
+    }
+    if (d.simLat !== undefined) {
+      item.simLat = d.simLat;
+    }
+    if (d.simLng !== undefined) {
+      item.simLng = d.simLng;
+    }
+    if (d.navMuted !== undefined) {
+      item.navMuted = d.navMuted;
     }
     return item;
   }

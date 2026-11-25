@@ -77,6 +77,11 @@ export function haversine(lat1: number, lng1: number, lat2: number, lng2: number
   return 2 * r * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+/** Great-circle distance in meters (haversine). */
+export function distanceM(aLat: number, aLng: number, bLat: number, bLng: number): number {
+  return haversine(aLat, aLng, bLat, bLng);
+}
+
 /** Decodes a polyline of the given precision (6 for polyline6) into [lat, lng] pairs: lats and lngs. */
 export class Decoded {
   lats: number[] = [];

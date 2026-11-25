@@ -2,6 +2,7 @@
 import { common } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { ParsedRoute, parseOsrm, parseValhalla } from './Parsers';
+import { Fix } from './location/LocationSource';
 import { Place } from './Place';
 import { Route } from './Route';
 import { RouteStep } from './RouteStep';
@@ -50,6 +51,19 @@ class VhRequest {
   costing_options: VhCostingOptions = new VhCostingOptions();
   directions_options: VhDirOptions = new VhDirOptions();
   alternates: number = 2;
+}
+
+/**
+ * The FOSSGIS OSRM request from a fix to a place. With a speed of at least 5 m/s and an accuracy of at most 30 m the
+ * heading goes along as &bearings=<round heading>,65; (the destination has none).
+ */
+export function osrmRerouteUrl(mode: string, fix: Fix, to: Place): string {
+  const profile = mode === 'walk' ? 'routed-foot/route/v1/driving' : (mode === 'bike' ? 'routed-bike/route/v1/driving' : 'routed-car/route/v1/driving');
+  let url = `https://routing.openstreetmap.de/${profile}/${fix.lng},${fix.lat};${to.lng},${to.lat}?overview=full&geometries=polyline6&steps=true&alternatives=false`;
+  if (fix.speedMps >= 5 && fix.accuracyM <= 30 && fix.bearingDeg >= 0) {
+    url += `&bearings=${Math.round(fix.bearingDeg) % 360},65;`;
+  }
+  return url;
 }
 
 export class DirectionsStore {
@@ -233,6 +247,61 @@ export class DirectionsStore {
     }
     hilog.info(DOMAIN, TAG, 'router=%{public}s mode=%{public}s routes n=%{public}d', router, mode, list.length);
     return list.slice();
+  }
+
+  /**
+   * A route from the fix to the trip's To, by the router fetch(mode) uses (OSRM; Valhalla with an avoid option or for a bike).
+   * 6 s at most. The first route with its worded steps (read them with stepsOf), or null on any failure. The cached routes and
+   * the selection stay as they are. Logs reroute router=<osrm|valhalla> ok=<bool>.
+   */
+  async reroute(fix: Fix, mode: string): Promise<Route | null> {
+    const t = this.toPlace;
+    const s = SettingsStore.getInstance().get();
+    const useValhalla = mode === 'drive' ? (s.avoidTolls || s.avoidHighways || s.avoidFerries) : (mode === 'bike' && s.bikeSafe);
+    const router = useValhalla ? 'valhalla' : 'osrm';
+    let result: Route | null = null;
+    if (t !== null) {
+      try {
+        const work = this.rerouteRequest(mode, fix, t, useValhalla);
+        const timeout = sleep(6000).then((): ParsedRoute[] => {
+          throw new Error('reroute timed out');
+        });
+        const parsed = await Promise.race([work, timeout]);
+        if (parsed.length > 0) {
+          const first = parsed[0];
+          first.route.id = `reroute_${mode}`;
+          this.steps_.set(first.route.id, first.steps);
+          result = first.route;
+        }
+      } catch (e) {
+        hilog.error(DOMAIN, TAG, 'reroute failed: %{public}s', (e as Error).message);
+      }
+    }
+    hilog.info(DOMAIN, TAG, 'reroute router=%{public}s ok=%{public}s', router, result !== null ? 'true' : 'false');
+    return result;
+  }
+
+  private async rerouteRequest(mode: string, fix: Fix, t: Place, useValhalla: boolean): Promise<ParsedRoute[]> {
+    if (useValhalla) {
+      const f = new Place();
+      f.lat = fix.lat;
+      f.lng = fix.lng;
+      const reply = await httpRequest('https://valhalla1.openstreetmap.de/route', true, this.valhallaBody(mode, f, t));
+      if (reply.code < 200 || reply.code >= 300) {
+        throw new Error(`router status ${reply.code}`);
+      }
+      return parseValhalla(reply.body, mode);
+    }
+    const reply = await httpRequest(osrmRerouteUrl(mode, fix, t), false, '');
+    if (reply.code < 200 || reply.code >= 300) {
+      throw new Error(`router status ${reply.code}`);
+    }
+    return parseOsrm(reply.body, mode);
+  }
+
+  /** The worded steps of a route from reroute(); [] for an unknown route. */
+  stepsOf(route: Route): RouteStep[] {
+    return (this.steps_.get(route.id) ?? []).slice();
   }
 
   /** The routes fetched for that mode; [] when not fetched. */

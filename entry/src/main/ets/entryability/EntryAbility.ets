@@ -10,6 +10,7 @@ import { SavedStore } from '../model/SavedStore';
 import { HistoryStore } from '../model/HistoryStore';
 import { SearchStore } from '../model/SearchStore';
 import { DirectionsStore } from '../model/DirectionsStore';
+import { LocationSource } from '../model/location/LocationSource';
 
 const DOMAIN = 0x0000;
 const TAG = 'EntryAbility';
@@ -79,6 +80,11 @@ export default class EntryAbility extends UIAbility {
       await DirectionsStore.getInstance().init(this.context);
     } catch (err) {
       hilog.error(DOMAIN, TAG, 'DirectionsStore.init failed: %{public}s', JSON.stringify(err));
+    }
+    try {
+      await LocationSource.getInstance().init(this.context);
+    } catch (err) {
+      hilog.error(DOMAIN, TAG, 'LocationSource.init failed: %{public}s', JSON.stringify(err));
     }
   }
 
