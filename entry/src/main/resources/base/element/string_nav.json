@@ -1,0 +1,25 @@
+{
+  "string": [
+    { "name": "nav_w_onto", "value": "onto" },
+    { "name": "nav_w_toward", "value": "toward" },
+    { "name": "nav_w_depart", "value": "Head out on" },
+    { "name": "nav_w_start", "value": "Start your route" },
+    { "name": "nav_w_arrive", "value": "Arrive at your destination" },
+    { "name": "nav_w_turn", "value": "Turn" },
+    { "name": "nav_w_bear", "value": "Bear" },
+    { "name": "nav_w_keep", "value": "Keep" },
+    { "name": "nav_w_continue", "value": "Continue" },
+    { "name": "nav_w_merge", "value": "Merge" },
+    { "name": "nav_w_ramp_right", "value": "Take the ramp on the right" },
+    { "name": "nav_w_ramp_left", "value": "Take the ramp on the left" },
+    { "name": "nav_w_ramp", "value": "Take the ramp" },
+    { "name": "nav_w_exit", "value": "Take the exit" },
+    { "name": "nav_w_exit_no", "value": "Take exit" },
+    { "name": "nav_w_rb_enter", "value": "Enter the roundabout" },
+    { "name": "nav_w_rb_straight", "value": "At the roundabout, go straight through" },
+    { "name": "nav_w_rb_exit", "value": "the %s exit" },
+    { "name": "nav_w_rb_take", "value": "At the roundabout, take the %s exit" },
+    { "name": "nav_w_rb_turn", "value": "At the roundabout, turn" },
+    { "name": "nav_w_uturn", "value": "Make a U-turn" }
+  ]
+}
