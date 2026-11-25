@@ -63,6 +63,7 @@ export struct NavBottomBar {
     .padding({ left: Space.l, right: Space.l, top: Space.l, bottom: Space.xl })
     .backgroundColor($r('app.color.navigation_bar'))
     .borderRadius({ topLeft: 24, topRight: 24 })
+    .id('nav_bar')
     .onAreaChange((o: Area, n: Area) => {
       this.onHeight(Number(n.height));
     })
