@@ -311,6 +311,7 @@ export struct DirectionsPage {
     }
     .id(id)
     .layoutWeight(1)
+    .opacity(this.times[idx].length > 0 ? 1 : 0.4)
     .accessibilityGroup(true)
     .accessibilityText(this.tabDescription(m, idx))
     .accessibilityDescription(this.tabDescription(m, idx))
@@ -340,12 +341,21 @@ export struct DirectionsPage {
   @Builder
   routeBody() {
     if (this.noStart) {
-      Text($r('app.string.directions_choose_start_panel'))
-        .id('directions_no_start')
-        .width('100%')
-        .constraintSize({ minHeight: 24 })
-        .fontSize(Type.body)
-        .fontColor(AppColors.textSecondary)
+      Row() {
+        Text($r('app.string.directions_choose_start_panel'))
+          .id('directions_no_start')
+          .layoutWeight(1)
+          .constraintSize({ minHeight: 24 })
+          .fontSize(Type.subtitle)
+          .fontColor(AppColors.textPrimary)
+        SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(Size.icon).fontColor([AppColors.brand])
+      }
+      .width('100%')
+      .height(Size.row)
+      .padding({ left: Space.m, right: Space.m })
+      .backgroundColor(AppColors.brandSoft)
+      .borderRadius(Radius.m)
+      .onClick(() => { this.pick('from'); })
     } else if (this.loading) {
       Text($r('app.string.directions_loading'))
         .id('directions_loading')
