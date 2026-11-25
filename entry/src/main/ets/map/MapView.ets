@@ -53,7 +53,8 @@ export struct MapView {
   private surface: MapSurfaceController =
     new MapSurfaceController(this.velaMap.engineFor(this.getUIContext().vp2px(1)), this.getUIContext());
   private gestures: MapGestures = new MapGestures(() => this.velaMap.handle,
-    () => this.velaMap.rotateEnabled, () => this.velaMap.markUserMove());
+    () => this.velaMap.rotateEnabled, () => this.velaMap.markUserMove(),
+    (kind: string) => this.velaMap.emitGesture(kind), () => this.velaMap.pitchNow());
 
   aboutToDisappear(): void {
     this.velaMap.releaseEngine();

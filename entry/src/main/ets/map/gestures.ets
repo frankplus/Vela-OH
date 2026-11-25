@@ -7,7 +7,7 @@
 // map's logical pixels.
 
 import { CameraDelta, GestureMomentum, GesturePhase, MapHandle, ScreenPoint } from '@maplibre/native-ffi';
-import { rotationTurn } from './MapLogic';
+import { classifyTwoFinger, rotationTurn, tiltDelta, TwoFinger, TwoFingerKind } from './MapLogic';
 
 // How far back a pinch or rotation's speed at release looks. ArkUI reports the
 // speed of a pan, but not of a pinch or rotation.
@@ -66,10 +66,65 @@ export class MapGestures {
   private readonly rotateOn: () => boolean;
   private readonly userMoved: () => void;
 
-  constructor(map: () => MapHandle | undefined, rotateOn: () => boolean = () => true, userMoved: () => void = () => {}) {
+  private readonly gesture: (kind: string) => void;
+  private readonly pitchNow: () => number;
+  // The two fingers' start, the last event's, the decision about them, and the pitch being set.
+  private twoStart: TwoFinger | undefined = undefined;
+  private twoLast: TwoFinger | undefined = undefined;
+  private twoKind: TwoFingerKind = 'pending';
+  private pitch = 0;
+
+  constructor(map: () => MapHandle | undefined, rotateOn: () => boolean = () => true, userMoved: () => void = () => {},
+    gesture: (kind: string) => void = (kind: string) => {}, pitchNow: () => number = () => 0) {
     this.map = map;
     this.rotateOn = rotateOn;
     this.userMoved = userMoved;
+    this.gesture = gesture;
+    this.pitchNow = pitchNow;
+  }
+
+  private get tilting(): boolean {
+    return this.twoKind === 'tilt';
+  }
+
+  // Two fingers moving the same way vertically tilt the map; the other gestures wait for them to stop.
+  private twoFingers(event: TouchEvent): void {
+    if (event.touches.length !== 2) {
+      this.twoStart = undefined;
+      this.twoLast = undefined;
+      this.twoKind = 'pending';
+      return;
+    }
+    const a = event.touches[0];
+    const b = event.touches[1];
+    const now: TwoFinger = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+    if (this.twoStart === undefined || this.twoLast === undefined) {
+      this.twoStart = now;
+      this.twoLast = now;
+      this.twoKind = 'pending';
+      return;
+    }
+    if (this.twoKind === 'pending') {
+      this.twoKind = classifyTwoFinger(this.twoStart, now);
+      if (this.twoKind === 'tilt') {
+        this.pitch = this.pitchNow();
+        this.gesture('tilt');
+        this.userMoved();
+        // The tilt starts from where the fingers went down.
+        this.tiltBy((now.y1 + now.y2 - this.twoStart.y1 - this.twoStart.y2) / 2);
+      }
+    } else if (this.twoKind === 'tilt') {
+      this.tiltBy((now.y1 + now.y2 - this.twoLast.y1 - this.twoLast.y2) / 2);
+    }
+    this.twoLast = now;
+  }
+
+  private tiltBy(dy: number): void {
+    const delta = tiltDelta(this.pitch, dy);
+    this.pitch += delta;
+    if (delta !== 0) {
+      this.apply({ pitch: delta, gesturePhase: GesturePhase.update });
+    }
   }
 
   // The first finger down begins the gesture, which stops any glide. The last
@@ -80,13 +135,25 @@ export class MapGestures {
         if (!this.active) {
           this.begin();
         }
+        this.twoFingers(event);
+        break;
+      case TouchType.Move:
+        this.twoFingers(event);
         break;
       case TouchType.Up:
+        if (event.touches.length - event.changedTouches.length < 2) {
+          this.twoStart = undefined;
+          this.twoLast = undefined;
+          this.twoKind = 'pending';
+        }
         if (!this.panning && allLifted(event)) {
           this.end(event.timestamp, undefined);
         }
         break;
       case TouchType.Cancel:
+        this.twoKind = 'pending';
+        this.twoStart = undefined;
+        this.twoLast = undefined;
         this.cancel();
         break;
       default:
@@ -97,10 +164,14 @@ export class MapGestures {
   panStart(event: GestureEvent): void {
     this.panning = true;
     this.offset = { x: 0, y: 0 };
+    this.gesture('pan');
     this.pan(event);
   }
 
   pan(event: GestureEvent): void {
+    if (this.tilting) {
+      return;
+    }
     this.userMoved();
     this.apply({
       offset: { x: event.offsetX - this.offset.x, y: event.offsetY - this.offset.y },
@@ -117,10 +188,15 @@ export class MapGestures {
 
   pinchStart(event: GestureEvent): void {
     this.scale = 1;
+    this.gesture('pinch');
     this.pinch(event);
   }
 
   pinch(event: GestureEvent): void {
+    if (this.tilting) {
+      this.scale = event.scale;
+      return;
+    }
     this.userMoved();
     this.center = { x: event.pinchCenterX, y: event.pinchCenterY };
     this.zoom += Math.log2(event.scale / this.scale);
@@ -131,13 +207,16 @@ export class MapGestures {
 
   rotateStart(event: GestureEvent): void {
     this.angle = 0;
+    if (this.rotateOn()) {
+      this.gesture('rotate');
+    }
     this.rotate(event);
   }
 
   // The content turns with the fingers, so the bearing turns the other way.
   rotate(event: GestureEvent): void {
     this.center = centroid(event);
-    const turn = rotationTurn(this.rotateOn(), event.angle, this.angle);
+    const turn = rotationTurn(this.rotateOn() && !this.tilting, event.angle, this.angle);
     this.angle = event.angle;
     if (turn === 0) {
       return;
@@ -149,6 +228,7 @@ export class MapGestures {
   }
 
   doubleTap(event: GestureEvent): void {
+    this.gesture('doubleTap');
     this.userMoved();
     const finger = event.fingerList[0];
     this.apply({ scale: 2, anchor: { x: finger.localX, y: finger.localY }, animation: { durationMs: 300 } });
