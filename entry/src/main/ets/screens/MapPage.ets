@@ -282,10 +282,13 @@ export struct MapPage {
     this.startFixes();
   }
 
+  // The map is a sibling of the page's controls, not under the page marker: the controls float over it, and the
+  // marker's full-size Stack lets every touch outside them through to the map.
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
       MapView({ label: this.mapLabel() })
 
+      Stack({ alignContent: Alignment.TopStart }) {
       if (!this.panelOpen) {
       Column({ space: Space.s }) {
         Row() {
@@ -375,10 +378,10 @@ export struct MapPage {
         }
         .width('100%')
         .padding({ left: Space.m, right: Space.m })
+        .hitTestBehavior(HitTestMode.Transparent)
       }
       .width('100%')
       .padding({ top: Space.xxl + Space.m })
-      .zIndex(2)
       .hitTestBehavior(HitTestMode.Transparent)
       }
 
@@ -414,11 +417,11 @@ export struct MapPage {
       }
        .width('100%')
        .alignItems(VerticalAlign.Bottom)
+       .hitTestBehavior(HitTestMode.Transparent)
       }
       .width('100%')
       .height('100%')
       .justifyContent(FlexAlign.End)
-      .zIndex(2)
       .hitTestBehavior(HitTestMode.Transparent)
 
       ConfirmDialog({
@@ -428,10 +431,14 @@ export struct MapPage {
         onConfirm: () => { this.locationOff = false; },
         onCancel: () => { this.locationOff = false; }
       })
+      }
+      .width('100%')
+      .height('100%')
+      .hitTestBehavior(HitTestMode.Transparent)
+      .id('page_Map')
     }
     .width('100%')
     .height('100%')
     .backgroundColor(AppColors.background)
-    .id('page_Map')
   }
 }
