@@ -300,8 +300,7 @@ export struct DirectionsPage {
         Text(this.times[idx].length > 0 ? this.times[idx] : $r('app.string.directions_dash'))
           .id(timeId)
           .fontSize(Type.secondary)
-          .fontColor(this.mode === m ? AppColors.brand :
-            (this.times[idx].length > 0 ? AppColors.textSecondary : AppColors.textTertiary))
+          .fontColor(this.mode === m ? AppColors.brand : AppColors.textSecondary)
           .constraintSize({ minWidth: Size.icon, minHeight: Space.l })
           .textAlign(TextAlign.Center)
       }
@@ -311,7 +310,6 @@ export struct DirectionsPage {
     }
     .id(id)
     .layoutWeight(1)
-    .opacity(this.times[idx].length > 0 ? 1 : 0.4)
     .accessibilityGroup(true)
     .accessibilityText(this.tabDescription(m, idx))
     .accessibilityDescription(this.tabDescription(m, idx))
