@@ -7,6 +7,7 @@ import { Place } from '../model/Place';
 import { VelaMap, MapPin, MapTap, CameraState, MapListener, GeoPoint } from '../map/VelaMap';
 import { ResultCard } from '../components/results/ResultCard';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { uiObserver } from '@kit.ArkUI';
 
 @ComponentV2
 export struct ResultsPage {
@@ -24,6 +25,10 @@ export struct ResultsPage {
   private quietUntil: number = 0;
   private ready: boolean = false;
   private userMoved: boolean = false;
+  @Local covered: boolean = false;
+  private destId: string = '';
+  private switchListener: (info: uiObserver.NavDestinationSwitchInfo) => void =
+    (info: uiObserver.NavDestinationSwitchInfo) => { this.onSwitch(info); };
   private listener: MapListener = {
     onCameraMoveByUser: () => { this.userMoved = true; },
     onCameraIdle: (camera: CameraState) => { this.onIdle(camera); }
@@ -31,10 +36,49 @@ export struct ResultsPage {
 
   aboutToAppear(): void {
     this.map.addListener(this.listener);
+    this.getUIContext().getUIObserver().on('navDestinationSwitch', this.switchListener);
   }
 
   aboutToDisappear(): void {
     this.map.removeListener(this.listener);
+    this.getUIContext().getUIObserver().off('navDestinationSwitch', this.switchListener);
+  }
+
+  private myDestId(): string {
+    if (this.destId.length === 0) {
+      const info: NavDestinationInfo | undefined = this.queryNavDestinationInfo();
+      if (info !== undefined) {
+        this.destId = info.navDestinationId;
+      }
+    }
+    return this.destId;
+  }
+
+  // A dialog-mode destination gets no onHidden when another one is pushed above it:
+  // the panel is hidden whenever Results is not the top of the stack.
+  private onSwitch(info: uiObserver.NavDestinationSwitchInfo): void {
+    const to: Object = info.to as Object;
+    let top = false;
+    if (typeof to !== 'string') {
+      const dest = to as uiObserver.NavDestinationInfo;
+      const mine = this.myDestId();
+      top = mine.length > 0 ? dest.navDestinationId === mine : dest.name.toString() === 'Results';
+    }
+    const wasCovered = this.covered;
+    this.covered = !top;
+    if (top && wasCovered) {
+      this.redraw();
+    }
+  }
+
+  private redraw(): void {
+    if (this.ready && !this.loading && !this.failed) {
+      this.places = this.store.results();
+      this.applyPins(false);
+    }
+  }
+
+  private clearMap(): void {
     this.map.setPins([]);
     this.map.setInsets({ top: 0, bottom: 0, left: 0, right: 0 });
   }
@@ -177,7 +221,7 @@ export struct ResultsPage {
                 .constraintSize({ minHeight: 24 })
               IconButton({
                 symbol: Icons.close, label: $r('app.string.results_close_label'), eid: 'results_close',
-                onTap: () => { this.pathStack.pop(); }
+                onTap: () => { this.clearMap(); this.pathStack.pop(); }
               })
             }
             .width('100%')
@@ -256,6 +300,7 @@ export struct ResultsPage {
         }
         .width('100%')
         .height('100%')
+        .visibility(this.covered ? Visibility.None : Visibility.Visible)
         .hitTestBehavior(HitTestMode.Transparent)
 
       }
@@ -268,12 +313,21 @@ export struct ResultsPage {
     .hideTitleBar(true)
     .backgroundColor(Color.Transparent)
     .hitTestBehavior(HitTestMode.Transparent)
-    .onReady(() => { this.load(true); })
+    .onReady((ctx: NavDestinationContext) => {
+      this.destId = ctx.navDestinationId ?? '';
+      this.load(true);
+    })
+    .onHidden(() => { this.covered = true; })
     .onShown(() => {
-      if (this.ready && !this.loading && !this.failed) {
-        this.places = this.store.results();
-        this.applyPins(false);
+      const wasCovered = this.covered;
+      this.covered = false;
+      if (wasCovered) {
+        this.redraw();
       }
+    })
+    .onBackPressed(() => {
+      this.clearMap();
+      return false;
     })
     .id('page_Results')
   }
