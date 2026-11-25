@@ -118,11 +118,11 @@ export function roadOfInstruction(instruction: string): string {
   if (onto >= 0) {
     return instruction.substring(onto + 6).trim();
   }
-  const head = 'Head out on ';
+  const head = `${Res.get('nav_w_depart')} `;
   if (instruction.indexOf(head) === 0) {
     return instruction.substring(head.length).trim();
   }
-  const cont = 'Continue on ';
+  const cont = `${Res.get('nav_w_continue')} `;
   if (instruction.indexOf(cont) === 0) {
     return instruction.substring(cont.length).trim();
   }
