@@ -9,6 +9,9 @@ import { ResultCard } from '../components/results/ResultCard';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { uiObserver } from '@kit.ArkUI';
 
+/** Below this zoom (a region or wider) a category is not searched: the basemap carries places from zoom 14. */
+const CATEGORY_MIN_ZOOM: number = 9;
+
 @ComponentV2
 export struct ResultsPage {
   @Consumer('pathStack') pathStack: NavPathStack = new NavPathStack();
@@ -26,6 +29,10 @@ export struct ResultsPage {
   private ready: boolean = false;
   private userMoved: boolean = false;
   @Local covered: boolean = false;
+  // A category from a world or continent view (a fresh install opens on the whole world) would jump to
+  // street zoom over an arbitrary point, a blank stretch of land with no places: such a view is left as it
+  // is, drawn, and the panel asks to zoom in instead.
+  @Local zoomedOut: boolean = false;
   private destId: string = '';
   private switchListener: (info: uiObserver.NavDestinationSwitchInfo) => void =
     (info: uiObserver.NavDestinationSwitchInfo) => { this.onSwitch(info); };
@@ -73,7 +80,7 @@ export struct ResultsPage {
 
   private redraw(): void {
     if (this.ready && !this.loading && !this.failed) {
-      this.places = this.store.results();
+      this.places = this.zoomedOut ? [] : this.store.results();
       this.applyPins(false);
     }
   }
@@ -168,8 +175,15 @@ export struct ResultsPage {
     } else {
       this.titleText = this.queryText;
     }
+    this.zoomedOut = false;
     try {
-      this.places = await this.store.runQuery();
+      await this.mapReady();
+      if (this.store.isCategory() && this.map.camera.zoom < CATEGORY_MIN_ZOOM) {
+        this.zoomedOut = true;
+        this.places = [];
+      } else {
+        this.places = await this.store.runQuery();
+      }
       this.applyPins(fit);
     } catch (e) {
       hilog.error(0x0001, 'VelaResults', 'query failed: %{public}s', JSON.stringify(e));
@@ -179,6 +193,16 @@ export struct ResultsPage {
     this.loading = false;
     this.quietUntil = Date.now() + 3000;
     this.ready = true;
+  }
+
+  // The map's engine comes up after launch: a chip tapped at once waits for it (at most 10 s), so the
+  // query reads drawn tiles and the panel opens over a drawn map.
+  private async mapReady(): Promise<void> {
+    for (let i = 0; i < 40 && this.map.handle === undefined; i++) {
+      await new Promise<void>((resolve: (value: void) => void) => {
+        setTimeout(() => { resolve(); }, 250);
+      });
+    }
   }
 
   private distanceText(p: Place): string {
@@ -191,7 +215,7 @@ export struct ResultsPage {
       Stack({ alignContent: Alignment.BottomEnd }) {
         Column() {
           Column() {
-            if (this.showArea || (!this.loading && this.places.length === 0)) {
+            if (this.showArea || (!this.loading && !this.failed && !this.zoomedOut && this.places.length === 0)) {
               Button($r('app.string.results_search_this_area'))
                 .id('search_this_area')
                 .fontSize(Type.body)
@@ -200,7 +224,7 @@ export struct ResultsPage {
                 .height(Size.tap)
                 .borderRadius(Radius.pill)
                 .shadow({ radius: 6, color: AppColors.scrim })
-                .margin({ bottom: Space.m })
+                .margin({ bottom: Space.xl })
                 .onClick(() => { this.load(false); })
             }
           }
@@ -261,7 +285,7 @@ export struct ResultsPage {
                   .textAlign(TextAlign.Center)
                   .width('100%')
                   .constraintSize({ minHeight: 24 })
-                Text($r('app.string.results_empty_hint'))
+                Text(this.zoomedOut ? $r('app.string.results_zoom_hint') : $r('app.string.results_empty_hint'))
                   .fontSize(Type.body)
                   .fontColor(AppColors.textSecondary)
                   .textAlign(TextAlign.Center)

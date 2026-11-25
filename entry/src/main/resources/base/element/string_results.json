@@ -3,6 +3,10 @@
     {
       "name": "results_empty_hint",
       "value": "Try another word, or move the map and search this area."
+    },
+    {
+      "name": "results_zoom_hint",
+      "value": "Zoom in, then tap Search this area."
     }
   ]
 }
