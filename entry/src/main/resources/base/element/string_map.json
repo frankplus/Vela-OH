@@ -1,0 +1,6 @@
+{
+  "string": [
+    { "name": "map_location_off", "value": "Location is off. Turn it on for Vela in your phone's settings." },
+    { "name": "permission_reason_vibrate", "value": "Buzzes at each turn while navigating, distinct for left and right." }
+  ]
+}
