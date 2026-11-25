@@ -191,7 +191,7 @@ export struct ResultsPage {
       Stack({ alignContent: Alignment.BottomEnd }) {
         Column() {
           Column() {
-            if (this.showArea) {
+            if (this.showArea || (!this.loading && this.places.length === 0)) {
               Button($r('app.string.results_search_this_area'))
                 .id('search_this_area')
                 .fontSize(Type.body)
@@ -249,13 +249,26 @@ export struct ResultsPage {
               .padding(Space.l)
               .width('100%')
             } else if (this.places.length === 0) {
-              Text($r('app.string.results_empty_text', this.queryText))
-                .id('results_empty')
-                .fontSize(Type.body)
-                .fontColor(AppColors.textSecondary)
-                .width('100%')
-                .padding({ left: Space.l, right: Space.l, top: Space.m, bottom: Space.xl })
-                .constraintSize({ minHeight: 24 })
+              Column({ space: Space.s }) {
+                SymbolGlyph(Icons.search)
+                  .fontSize(Size.icon)
+                  .fontColor([AppColors.textSecondary])
+                Text($r('app.string.results_empty_text', this.queryText))
+                  .id('results_empty')
+                  .fontSize(Type.subtitle)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(AppColors.textPrimary)
+                  .textAlign(TextAlign.Center)
+                  .width('100%')
+                  .constraintSize({ minHeight: 24 })
+                Text($r('app.string.results_empty_hint'))
+                  .fontSize(Type.body)
+                  .fontColor(AppColors.textSecondary)
+                  .textAlign(TextAlign.Center)
+                  .width('100%')
+              }
+              .width('100%')
+              .padding({ left: Space.l, right: Space.l, top: Space.m, bottom: Space.xl })
             } else {
               List({ space: Space.s }) {
                 Repeat<Place>(this.places)
