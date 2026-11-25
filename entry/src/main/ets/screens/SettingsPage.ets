@@ -1,7 +1,8 @@
 import { AppColors, Radius, Space, Type } from '../theme/Theme';
 import {
-  AppBar, ChoiceRow, ConfirmDialog, ContentDialog, IconButton, Icons, ListRow, SectionHeader, ToggleRow
+  AppBar, ChoiceRow, ConfirmDialog, ContentDialog, IconButton, Icons
 } from '../kit/Kit';
+import { CompactHeader as SectionHeader, CompactListRow as ListRow, CompactToggleRow as ToggleRow } from '../components/settings/CompactRows';
 import { SettingsStore } from '../model/SettingsStore';
 import { HistoryStore } from '../model/HistoryStore';
 import { DirectionsStore } from '../model/DirectionsStore';
