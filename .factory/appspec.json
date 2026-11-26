@@ -2,7 +2,7 @@
   "name": "VelaMaps",
   "bundle": "app.vela.ohos",
   "label": "Vela Maps",
-  "summary": "Vela Maps for OpenHarmony, continued in place from the Vela-OH project built by vela-a-2. This job adds Vela's turn-by-turn navigation. The pieces: a Start pill in Directions; a Navigation screen over the one map with the turn banner, its Then tab, the bottom bar, the right-hand buttons, the speed, the road pill, the blue arrow and the arrival card; and the follow camera with tilt, overview and Re-center. The engine is a pure port of NavEngine and NavSession: snapping, step advance, off-route counting, reroute, arrival and the ETA. Chimes and vibration stand in for the voice. Real location comes from geoLocationManager, asked on first use. There are two demo modes, a simulated drive at 1x, 4x or 10x and a simulated location. Settings gains a Navigation group and a Diagnostics group. The map gets a tilt gesture. The job also fixes what vela-a-2 left: the Steps list cut off, the unlabelled mode tabs and the Bike glyph, the Directions camera fit, the stop pin, Results lost on Back, Directions' Share text, the chip row cut short, and the polling home screen. Open data only, as before.",
+  "summary": "Vela Maps for OpenHarmony, continued in place from Vela-OH (built by vela-a-2 and vela-b-1). This job adds no feature: it fixes what a person sees wrong on a 360 x 800 vp phone. (1) Navigation: the position arrow is drawn at a third of its size in the corner of its box (Path commands are px), so it is tiny and off the route; it becomes a 56 vp arrow with a white edge and a shadow, centred on the car's snapped position and turning about its centre; and the page's duplicate keep-screen-on is removed, leaving it to NavController. (2) Settings: the hints under the switches wrap to up to three lines instead of being cut. (3) Work shows a briefcase and the row menus three dots, through two Kit symbols, in Saved, Search and Place. (4) Search: suggestion names take two lines and addresses one; the empty hint aligns with the Home and Work texts. (5) Layers: the five tiles fit evenly inside the panel's padding, the title takes the panel title style, the 3D buildings tile shows a building. (6) Map: location refused shows the system alert with a message and OK, as Directions does. The 11 screens, 19 routes and 34 F-points of the app as it stands stay and keep passing; six model-judged F-points check the looks.",
   "design": {
     "brand": "#14857A",
     "brandDark": "#4FB3A6",
@@ -13,7 +13,7 @@
     {
       "name": "Map",
       "title": "Vela Maps",
-      "purpose": "The map, full size (MapView, id map_view), with no app bar. At the top is the white pill search bar with a search glyph and the hint Search (id search_bar), with the saved-places button (bookmark symbol, id saved_button, accessibility text Saved places) and the settings button (gear, id settings_button, accessibility text Settings) at its end. Under it is a horizontally scrolling row of light grey category pills, each with its glyph and name: Restaurants, Coffee, Gas, Groceries, Things to do, Hotels, Bars, Pharmacy, Parking, Parks (ids chip_restaurants, chip_coffee, chip_gas, chip_groceries, chip_things_to_do, chip_hotels, chip_bars, chip_pharmacy, chip_parking, chip_parks). The row starts under the pill's start and scrolls on to the screen's right edge; it is hidden when Category shortcuts is Hidden. The other controls: the round white layers button (id layers_button, accessibility text Layers) at the right under the chips; the round compass (id compass) under it while the bearing is not 0 or the map is tilted, whose tap resets north and flattens the map; the round white locate button with a teal my-location symbol (id locate_button, accessibility text Center on my location) at the bottom right; and at the bottom left the scale bar (id scale_bar, label id scale_bar_label in the units of the setting) and the credit © OpenStreetMap (id map_credit), always shown. A tap on the search bar opens Search. A chip opens Results for its category. A pin or a basemap place opens Place. A long press drops a pin and opens Place. The locate button works from a simulated location when Simulate my location is on. Otherwise it asks for location on its first tap, never at launch. With a fix it shows Vela's dot (#4285F4 with a white edge and its accuracy halo, grey #9AA0A6 after 12 s without a fix), centers the map on the user at zoom 16 and follows each fix until a pan. While a panel or Navigation is on top, the search pill, chips and buttons are hidden; the screen knows this from the navDestinationSwitch event, not by polling. On appear it applies the look, the 3D buildings and the rotation to the map, and it opens at the last camera.",
+      "purpose": "As now. The map, full size (MapView, id map_view), with no app bar. At the top is the white pill search bar with a search glyph and the hint Search (id search_bar), with the saved-places button (bookmark symbol, id saved_button, accessibility text Saved places) and the settings button (gear, id settings_button, accessibility text Settings) at its end. Under it is a horizontally scrolling row of light grey category pills, each with its glyph and name: Restaurants, Coffee, Gas, Groceries, Things to do, Hotels, Bars, Pharmacy, Parking, Parks (ids chip_restaurants, chip_coffee, chip_gas, chip_groceries, chip_things_to_do, chip_hotels, chip_bars, chip_pharmacy, chip_parking, chip_parks), scrolling on to the screen's right edge, hidden when Category shortcuts is Hidden. The round white layers button (id layers_button) at the right under the chips; the round compass (id compass) under it while the bearing is not 0 or the map is tilted; the round white locate button with a teal my-location symbol (id locate_button, accessibility text Center on my location) at the bottom right; at the bottom left the scale bar (id scale_bar, label id scale_bar_label) and the credit © OpenStreetMap (id map_credit). A tap on the search bar opens Search, a chip opens Results, a pin or basemap place opens Place, a long press drops a pin and opens Place. The locate button uses the simulated location when Simulate my location is on; otherwise it asks for location on its first tap, never at launch. Changed in this job: when location is refused, the platform's system alert (showAlertDialog) shows the message Location is off. Turn it on for Vela in your phone's settings. with one OK button, as Directions does for Start, instead of the kit's confirm dialog with the sentence as its title. While a panel or Navigation is on top, the search pill, chips and buttons are hidden.",
       "home": true,
       "mustShow": [
         "id=map_view",
@@ -47,7 +47,7 @@
     {
       "name": "Search",
       "title": "Search",
-      "purpose": "As now. At the top, a back arrow (id search_back, accessibility text Close search) and the focused field (id search_input). With nothing typed it shows:\n- the Home and Work rows (search_home_row with search_home_subtitle, search_work_row with search_work_subtitle);\n- Your location (id search_your_location) when picking From;\n- Saved (saved_place_row_<i>);\n- Recent searches, with Clear recent searches (id clear_recent_searches) and recent_search_<i>;\n- Recent (recent_place_row_<i>);\n- the hint Search for places, addresses and categories. (id search_empty_hint).\nFrom two characters it shows Photon suggestions (suggestion_row_<i>, suggestion_name_<i>, suggestion_fill_<i>). A suggestion opens Place; the search key opens Results. When a pick target is set (from, to, home or work), the chosen place is returned instead. Your location works from a simulated location without asking; otherwise it asks for location on its first tap.",
+      "purpose": "As now: a back arrow (id search_back, accessibility text Close search) and the focused field (id search_input). With nothing typed: the Home row (search_home_row, subtitle search_home_subtitle, a home symbol) and the Work row (search_work_row, subtitle search_work_subtitle, now a briefcase symbol instead of a shopping bag); Your location (id search_your_location) when picking From; Saved (saved_place_row_<i>); Recent searches with Clear recent searches (id clear_recent_searches) and recent_search_<i>; Recent (recent_place_row_<i>); and the hint Search for places, addresses and categories. (id search_empty_hint), whose text now starts at the same left edge as the Home and Work texts above it. From two characters, Photon suggestions (suggestion_row_<i>, suggestion_name_<i>, suggestion_fill_<i>): the name now takes up to two lines and the grey address under it one line, each ending with an ellipsis when it is longer. A suggestion opens Place; the search key opens Results; with a pick target set (from, to, home or work) the chosen place is returned instead.",
       "mustShow": [
         "id=search_input",
         "id=search_back",
@@ -72,7 +72,7 @@
     {
       "name": "Results",
       "title": "Results",
-      "purpose": "A panel over the map (dialog mode, transparent outside it). It is a white panel at the bottom, about half the screen. Its header has the query or category as the title (id results_title) and a round close button (id results_close, accessibility text Close search results). Under it are the result cards (result_card_<i> with result_name_<i>): the name in bold, the category, the distance and the address. Result pins are on the map, fitted above the panel. Search this area (id search_this_area) appears after the user moves the map, and results_loading shows while a search runs. A card or a pin opens Place. While another destination is above it (Place, Directions), Results stays on the stack but hides itself, as Place does, and leaves the map to that destination. When it is on top again it shows the same list and redraws its pins and inset. It clears its pins and inset only when the user closes it (the close button or Back), never in aboutToDisappear.",
+      "purpose": "As now. A white panel over the map at the bottom (dialog mode, transparent outside it), about half the screen. Its header has the query or category as the title (id results_title, Subtitle_M bold) and a round close button (id results_close, accessibility text Close search results). Under it are the result cards (result_card_<i> with result_name_<i>): the name in bold, the category, the distance and the address. Result pins are on the map, fitted above the panel. Search this area (id search_this_area) appears after the user moves the map; results_loading shows while a search runs. A card or a pin opens Place. While another destination is above it, Results stays on the stack hidden and redraws its pins when on top again; it clears them only when the user closes it.",
       "mustShow": [
         "id=results_title",
         "id=results_close"
@@ -94,7 +94,7 @@
     {
       "name": "Place",
       "title": "Place",
-      "purpose": "As now: a panel over the map (dialog mode, transparent outside it), sized to its content up to 85% of the screen. It shows:\n- the name, large (id place_name);\n- three round grey buttons at its right: Save (id place_save, label id place_save_label Save or Saved), Share (id place_share) and Close (id place_close);\n- the category and distance (id place_category) and the address (id place_address);\n- the filled teal Directions pill (id place_directions), with tonal Call and Website when the place has them;\n- the address row (id place_address_row, which copies the address), the coordinates (id place_coordinates) and Set as Home or Work (id place_set_home, id place_set_work).\nIts pin is on the map. Close pops; when Results is under it, Results is on top again.",
+      "purpose": "As now: a panel over the map (dialog mode, transparent outside it), sized to its content up to 85% of the screen. The name, large (id place_name); three round grey buttons at its right: Save (id place_save, label id place_save_label Save or Saved), Share (id place_share) and Close (id place_close); the category and distance (id place_category) and the address (id place_address); the filled teal Directions pill (id place_directions), with tonal Call and Website when the place has them; the address row (id place_address_row, which copies the address), the coordinates (id place_coordinates) and Set as Home (id place_set_home, a home symbol) and Set as Work (id place_set_work, now a briefcase symbol instead of a shopping bag). Its pin is on the map. Close pops; when Results is under it, Results is on top again.",
       "mustShow": [
         "id=place_name",
         "id=place_save",
@@ -122,7 +122,7 @@
     {
       "name": "Directions",
       "title": "Directions",
-      "purpose": "A dialog-mode destination over the map, with a top card and a bottom panel and transparent between them. The top card (white, Vela's dark card in dark mode) has the back arrow (id directions_back), From (id directions_from: a hollow teal circle and Your location when there is a fix or a simulated location, else the place's name, else Choose start), To (id directions_to: a red pin and the name) and swap (id directions_swap). A tap on From or To opens Search to pick. The bottom panel has:\n- the mode title, with Route options (id directions_options), Share (id directions_share) and Close (id directions_close);\n- the mode tabs mode_drive, mode_walk and mode_bike, with times in mode_drive_time, mode_walk_time and mode_bike_time. Each tab has its accessibility text: Drive, Walk or Bike, followed by its time. The Bike tab shows a bicycle symbol.\n- route_summary, route_via and the route rows route_row_<i>;\n- the actions row: first a filled teal Start pill (#14857A, a navigation symbol and Start, id start_nav, shown when a route is selected), then the Steps pill (id directions_steps) and the Share pill (id directions_share_pill).\nOn the map are the routes (the selected one blue over grey alternates), the start as a hollow teal circle and the destination as a red map pin. The camera fits the selected route between the card and the panel, with both heights as insets, once both are measured and again after every change of mode or route.\nShare sends the route's text in the Want's parameter ohos.extra.text, as Place does.\nStart: with Simulate driving (demo) on, it drives the route from its own start. Otherwise it uses the user's location, asking for it as the locate button does. When From is a place more than 150 m from the user, the route is planned again from the user and the toast Starting from where you are shows. Then the panels (Directions, Results, Place, Steps) leave the stack and Navigation opens, keeping the trip. Back and close pop to Place and clear the routes; they no longer remove Results.",
+      "purpose": "As now, unchanged by this job. A dialog-mode destination over the map with a top card and a bottom panel, transparent between them. The top card has the back arrow (id directions_back), From (id directions_from: a hollow teal circle and Your location, the place's name, or Choose start), To (id directions_to: a red pin and the name) and swap (id directions_swap); a tap on From or To opens Search to pick. The bottom panel has the mode title with Route options (id directions_options), Share (id directions_share) and Close (id directions_close); the mode tabs mode_drive, mode_walk and mode_bike with their times (mode_drive_time, mode_walk_time, mode_bike_time) and accessibility texts Drive, Walk, Bike, the Bike tab a bicycle; route_summary, route_via and route_row_<i>; the actions row with the filled teal Start pill (id start_nav), Steps (id directions_steps) and Share (id directions_share_pill). The routes are drawn (selected blue over grey alternates), the start a hollow teal circle, the destination a red pin, fitted between the card and the panel. Start drives the demo when Simulate driving is on, else uses the user's location; refused, the system alert Location is off. Turn it on for Vela in your phone's settings. with OK. Back and close pop to Place.",
       "mustShow": [
         "id=directions_back",
         "id=directions_from",
@@ -154,7 +154,7 @@
     {
       "name": "Steps",
       "title": "Steps",
-      "purpose": "A panel over the map (dialog mode, transparent outside it). It has the header Steps with close (id steps_close, accessibility text Close steps) and the summary (id steps_summary), then the steps as rows (step_row_<i>): a turn symbol by the maneuver, Vela's instruction (step_text_<i>) and the distance (step_distance_<i>). The first step, the depart, shows Vela's depart arrow, not a hollow circle. The list stays inside the panel and scrolls to its end, with room below the last row above the screen's bottom edge and the navigation bar. Opened from Directions, it lists the whole route and the camera fits the route above the panel. Opened from Navigation, it lists only the steps still ahead, from the next maneuver; the summary is the remaining time and distance, and the camera is left to Navigation. A tap on a step flies to it, from Directions only. Close returns to where Steps was opened.",
+      "purpose": "As now, unchanged by this job. A panel over the map (dialog mode, transparent outside it): the header Steps (Subtitle_M) with close (id steps_close, accessibility text Close steps) and the summary (id steps_summary), then the steps as rows (step_row_<i>): a turn symbol, Vela's instruction (step_text_<i>) and the distance (step_distance_<i>); the first step shows the depart arrow. The list scrolls to its end inside the panel. Opened from Directions it lists the whole route and fits it above the panel; opened from Navigation it lists only the steps still ahead. Close returns to where Steps was opened.",
       "mustShow": [
         "id=steps_close",
         "id=steps_summary"
@@ -173,7 +173,7 @@
     {
       "name": "Navigation",
       "title": "Navigation",
-      "purpose": "Turn-by-turn guidance as Vela draws it (docs/screenshots/05-navigation.png). It is a dialog-mode NavDestination over the one map, full height, transparent to touches outside its controls, with no app bar. Only the selected route is drawn: the part already driven in #9AA0A6 and the rest in #1F6FEB. The location dot is hidden.\n\nThe turn banner (id nav_banner) is a card at the top in #00654F with white ink and 24 vp corners. It has the maneuver's symbol, the distance to the maneuver (id nav_distance, in the app's units) and Vela's instruction (id nav_instruction, at most three lines, e.g. Turn left onto East 7th Street). Off the route it shows Rerouting… with a turning symbol. Under its lower left hangs the Then tab (id nav_then) in the same green, with Then, the next maneuver's symbol and its instruction, shown only when that maneuver is within 500 m of the current one.\n\nThe bottom bar (id nav_bar) is flush with the bottom, with 24 vp top corners, white in light mode and #101214 in dark. It has End on the left (id nav_end, a ringed X, accessibility text End navigation); in the middle the remaining time, large (id nav_time), and under it the remaining distance and the arrival clock (id nav_summary, e.g. 2.1 mi · 12:26 PM); and Steps on the right (id nav_steps, accessibility text Steps), which opens Steps.\n\nThe right-hand column has round buttons in the bar's colours:\n- the compass (id nav_compass, accessibility text Heading up or North up), which switches heading-up and north-up;\n- the overview (id nav_overview, accessibility text Route overview), which fits the rest of the route above the bar and refits it every 4 s;\n- mute (id nav_mute, accessibility text Mute or Unmute), whose glyph shows the state: inside it the glyph has the id nav_unmuted while alerts are on and nav_muted while they are off. The choice is kept.\n\nAt the bottom left is the speed (id nav_speed, in the app's units, when Show speed is on). While the camera is detached, the Re-center pill (id nav_recenter, Re-center) takes its place. Under the arrow is a pill with the road being driven (id nav_road, abbreviated as Vela does, e.g. Richards Blvd).\n\nThe arrow is blue #4285F4 with a white edge, turned to the heading. It is an ArkUI overlay at the screen point of the snapped position.\n\nThe camera follows the car. Zoom is 18.5 − (v/30)·2.7. Tilt is 55° heading-up and 0° north-up, capped by zoom. The bearing is the heading, eased. The car sits 72.5% down the map. On start the camera cuts flat to the car and eases the tilt in over about 3 s. A pan detaches the camera; a pinch keeps following at the chosen zoom; Re-center follows again.\n\nArrival replaces the banner with a card (id nav_arrived): You've arrived (id nav_arrived_title), the destination's name (id nav_arrived_name) and address (id nav_arrived_address), and the trip's time and distance (id nav_arrived_trip). Done (id nav_done) ends the drive. The route stays drawn until Done.\n\nEnding: End ends at once, unless Ask before ending navigation is on. Back always asks, with the system alert End navigation? (message The route and its stops are cleared., buttons Keep going and End). Ending returns to the bare map: no route, no pins, no panel, and the home screen's controls back. While the screen is open it is kept on, when the setting says so.",
+      "purpose": "Turn-by-turn guidance as Vela draws it (docs/screenshots/05-navigation.png), a dialog-mode destination over the one map, full height, transparent to touches outside its controls, no app bar. Only the selected route is drawn: the part already driven #9AA0A6, the rest #1F6FEB; the location dot is hidden. The turn banner (id nav_banner) at the top in #00654F with white ink: the maneuver's symbol, the distance (id nav_distance) and Vela's instruction (id nav_instruction); off the route Rerouting…; under it the Then tab (id nav_then) when the next maneuver is within 500 m. The bottom bar (id nav_bar), white or #101214 with 24 vp top corners: End (id nav_end, accessibility text End navigation), the remaining time (id nav_time), the distance and arrival clock (id nav_summary), Steps (id nav_steps). The right-hand column of round buttons: compass (id nav_compass), overview (id nav_overview), mute (id nav_mute, glyph id nav_unmuted or nav_muted). At the bottom left the speed (id nav_speed) or, while detached, Re-center (id nav_recenter), and the road pill (id nav_road). Changed in this job, the arrow that marks the car: Vela's arrowhead, about 56 vp tall (Vela's is 202 px on a 1080 px screen), blue #4285F4 with a white edge about 3 vp wide and a soft shadow, its size in vp on every screen density; it is the most visible thing on the map, clearly larger than the glyphs of the round buttons. Its centre is on the screen point of the snapped position, where the grey driven part of the route meets the blue part ahead, at every tilt and zoom, and it turns about that centre to the heading minus the camera's bearing; it takes no touches and stays hidden until there is a fix. The camera follows the car tilted and heading-up as now. Arrival replaces the banner with a card (id nav_arrived: nav_arrived_title You've arrived, nav_arrived_name, nav_arrived_address, nav_arrived_trip, Done id nav_done). End ends at once unless Ask before ending navigation is on; Back always asks with the system alert End navigation? (The route and its stops are cleared., Keep going, End). Ending returns to the bare map. NavController keeps the screen on during the drive when the setting says so and lets it sleep when the drive ends; the page itself no longer touches the window.",
       "mustShow": [
         "id=nav_banner",
         "id=nav_instruction",
@@ -195,14 +195,12 @@
         ]
       },
       "source": {
-        "component": "NavOverlays (ManeuverBanner, NavBarTop, NavControls, NavRecenterPill, ArrivalSummary), NavController, VelaMapView nav camera",
+        "component": "NavOverlays (ManeuverBanner, NavBarTop, NavControls, NavRecenterPill, ArrivalSummary), NavController, VelaMapView nav camera, NavFraming",
         "files": [
           "app/src/main/java/app/vela/ui/nav/NavOverlays.kt",
           "app/src/main/java/app/vela/ui/map/NavController.kt",
           "app/src/main/java/app/vela/ui/map/VelaMapView.kt",
           "app/src/main/java/app/vela/ui/map/NavFraming.kt",
-          "app/src/main/java/app/vela/ui/map/MapScreen.kt",
-          "core/src/main/java/app/vela/core/i18n/NavStrings.kt",
           "docs/screenshots/05-navigation.png"
         ],
         "states": []
@@ -211,7 +209,7 @@
     {
       "name": "Saved",
       "title": "Saved places",
-      "purpose": "As now: the kit's app bar (back arrow, Saved places); the Home row (id saved_home_row) and the Work row (id saved_work_row), with saved_home_menu and saved_work_menu; the section Saved places (saved_row_<i>, saved_name_<i>, saved_menu_<i> with Remove); the section Recent (saved_recent_row_<i>). A row opens Place over the map. With no saved place, No saved places yet (id empty_state).",
+      "purpose": "As now: the kit's app bar (back arrow, Saved places); the Home row (id saved_home_row, a home symbol) and the Work row (id saved_work_row, now a briefcase symbol instead of a shopping bag), each with its menu button (saved_home_menu, saved_work_menu); the section Saved places (saved_row_<i>, saved_name_<i>, saved_menu_<i> with Remove); the section Recent (saved_recent_row_<i>). Every row menu button (Home, Work, each saved place, each recent search) now shows the platform's more-options symbol, three dots in a line, instead of a 2 x 2 grid of dots; ids and accessibility labels unchanged. A row opens Place over the map. With no saved place, No saved places yet (id empty_state).",
       "mustShow": [
         "id=saved_home_row",
         "id=saved_work_row",
@@ -232,7 +230,7 @@
     {
       "name": "Layers",
       "title": "Layers",
-      "purpose": "As now: a white panel over the map with Layers and close (id layers_close). Map type is five swatch tiles (look_vela, look_bright, look_positron, look_fiord, look_black), the chosen one ringed in teal. Map details is the 3D buildings tile (id buildings_3d_tile). A choice applies at once and is kept.",
+      "purpose": "A white panel over the map with the title Layers, now in the panel title style of Results (Subtitle_M, bold) instead of a larger, lighter headline, and close (id layers_close). Map type is a row of five swatch tiles (look_vela, look_bright, look_positron, look_fiord, look_black), each a rounded swatch of the look's land, water and road with its name under it, the chosen one ringed in teal; the row now fills the panel's width between its side paddings with even gaps, and the chosen tile's ring stays inside that padding. Map details is the 3D buildings tile (id buildings_3d_tile), now with a building symbol instead of a grid of four squares, teal when on. A choice applies at once and is kept.",
       "mustShow": [
         "id=layers_close",
         "id=look_vela",
@@ -257,7 +255,7 @@
     {
       "name": "Settings",
       "title": "Settings",
-      "purpose": "The kit's app bar (back arrow, Settings, the info icon id open_about), then one scrolling column of groups in this order:\n- Appearance: Theme (id settings_theme, value settings_theme_value) and Units (id settings_units, value settings_units_value).\n- Diagnostics: Simulate driving (demo) (switch id settings_demo_drive, off, hint Start drives the planned route as a simulation instead of using GPS. Turn off to navigate for real.); Demo speed (row id settings_demo_speed, value id settings_demo_speed_value, 1× by default, opening a dialog with the radio rows 1×, 4× and 10×); Simulate my location (demo) (switch id settings_sim_location, off, hint Pretends you're at the map's center, for demos and screenshots. Turn off to use real GPS.). Turning it on pins the location at the map's center.\n- Navigation: Keep screen on while navigating (switch id settings_keep_screen_on, on, hint Keeps the screen awake during turn-by-turn.); Ask before ending navigation (switch id settings_confirm_end_nav, off, hint Back during a drive always asks first. With this on, the red X asks too); Vibrate on turns (switch id settings_vibrate_on_turns, on, hint Direction-coded buzzes at each turn, distinct for left vs right, so you can follow a route by feel.); Show speed (switch id settings_show_speed, on).\n- Map: Map look (settings_map_look, value settings_map_look_value), 3D buildings (settings_buildings_3d), Keep north up (settings_keep_north_up), Where the map opens (settings_start_view).\n- Routes: settings_avoid_tolls, settings_avoid_highways, settings_avoid_ferries, settings_bike_safe.\n- Search: Category shortcuts (settings_category_chips), Clear history (settings_clear_history).\n- Privacy: the privacy line (settings_privacy_line) and About (settings_about).\nA choice applies at once and is kept.",
+      "purpose": "The kit's app bar (back arrow, Settings, the info icon id open_about), then one scrolling column of groups in this order (unchanged): Appearance: Theme (id settings_theme, value settings_theme_value) and Units (id settings_units, value settings_units_value). Diagnostics: Simulate driving (demo) (switch id settings_demo_drive, hint Start drives the planned route as a simulation instead of using GPS. Turn off to navigate for real.); Demo speed (id settings_demo_speed, value settings_demo_speed_value, a dialog with 1×, 4×, 10×); Simulate my location (demo) (switch id settings_sim_location, hint Pretends you're at the map's center, for demos and screenshots. Turn off to use real GPS.). Navigation: Keep screen on while navigating (settings_keep_screen_on, hint Keeps the screen awake during turn-by-turn.); Ask before ending navigation (settings_confirm_end_nav, hint Back during a drive always asks first. With this on, the red X asks too); Vibrate on turns (settings_vibrate_on_turns, hint Direction-coded buzzes at each turn, distinct for left vs right, so you can follow a route by feel.); Show speed (settings_show_speed). Map: Map look (settings_map_look, value settings_map_look_value), 3D buildings (settings_buildings_3d), Keep north up (settings_keep_north_up), Where the map opens (settings_start_view). Routes: settings_avoid_tolls, settings_avoid_highways, settings_avoid_ferries, settings_bike_safe. Search: Category shortcuts (settings_category_chips), Clear history (settings_clear_history). Privacy: the privacy line (settings_privacy_line) and About (settings_about). Changed in this job: the hint under a row wraps to as many lines as it needs, three at most, in full; the row grows with it; the title stays on one line; title and hint stay left of the switch, and the switch stays centred on the row's height. The rows below get lower on the page.",
       "mustShow": [
         "id=open_about",
         "id=settings_theme",
@@ -266,9 +264,7 @@
         "id=settings_demo_speed",
         "id=settings_sim_location",
         "id=settings_keep_screen_on",
-        "id=settings_confirm_end_nav",
-        "id=settings_map_look",
-        "id=settings_buildings_3d"
+        "id=settings_confirm_end_nav"
       ],
       "page": "id=page_Settings",
       "ux": {
@@ -289,7 +285,7 @@
     {
       "name": "About",
       "title": "About",
-      "purpose": "As now: the kit's app bar (back arrow, About), the icon, Vela Maps (id about_title), Version 1.0.0 (id about_version), A port of Vela Maps to OpenHarmony (id about_port), the licence line (id about_licence), and Credits (credit_osm, credit_openfreemap, credit_maplibre, credit_photon, credit_nominatim, credit_fossgis, credit_repo).",
+      "purpose": "As now, unchanged by this job: the kit's app bar (back arrow, About), the icon, Vela Maps (id about_title), Version 1.0.0 (id about_version), A port of Vela Maps to OpenHarmony (id about_port), the licence line (id about_licence), and Credits (credit_osm, credit_openfreemap, credit_maplibre, credit_photon, credit_nominatim, credit_fossgis, credit_repo).",
       "mustShow": [
         "id=about_title",
         "id=about_version",
@@ -1172,7 +1168,7 @@
     {
       "id": "F18",
       "screen": "Settings",
-      "description": "The start. With Simulate driving on at 1×, Directions from Central Park, Davis to Davis Senior High School, then Start, opens Navigation. The banner names East 7th Street and the bar shows the time, summary and speed. The map's frames change as the camera eases in and follows. The log has nav start mode=drive demo=true steps= and nav keep screen on=true under VelaNav. The demo runs at 1× so the first instruction is still on the banner when it is read.",
+      "description": "The start. With Simulate driving on at 1×, Directions from Central Park, Davis to Davis Senior High School, then Start, opens Navigation. The banner names East 7th Street and the bar shows the time, summary and speed. The map's frames change as the camera eases in and follows. The log has nav start mode=drive demo=true steps= and nav keep screen on=true under VelaNav (now logged once, by NavController). The demo runs at 1× so the first instruction is still on the banner when it is read.",
       "steps": [
         {
           "action": "click",
@@ -2493,23 +2489,242 @@
           "expect": "id=nav_banner"
         }
       ]
+    },
+    {
+      "id": "F35",
+      "screen": "Settings",
+      "description": "The navigation arrow, judged by the vision model on a frame of the Davis demo drive at 4×, about six seconds after Start, when part of the route is already driven: the arrow (about 56 vp) sits on the route line where the grey driven part meets the blue part ahead, points along the route, and is clearly larger than the glyphs of the round buttons at the right. The log keeps its arrow shown line under VelaNav.",
+      "steps": [
+        {
+          "action": "click",
+          "selector": "id=settings_demo_drive",
+          "expect": "id=settings_demo_drive,checked=true"
+        },
+        {
+          "action": "click",
+          "selector": "id=settings_demo_speed",
+          "expect": "text=4×"
+        },
+        {
+          "action": "click",
+          "selector": "text=4×",
+          "expect": "id=settings_demo_speed_value,text=4×"
+        },
+        {
+          "action": "keyEvent",
+          "key": "Back",
+          "expect": "id=search_bar"
+        },
+        {
+          "action": "click",
+          "selector": "id=search_bar",
+          "expect": "id=search_input"
+        },
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Davis Senior High School",
+          "waitMs": 2000
+        },
+        {
+          "action": "wait",
+          "selector": "id=suggestion_row_0"
+        },
+        {
+          "action": "click",
+          "selector": "id=suggestion_row_0",
+          "waitMs": 1500
+        },
+        {
+          "action": "wait",
+          "selector": "id=place_directions"
+        },
+        {
+          "action": "click",
+          "selector": "id=place_directions",
+          "expect": "id=directions_from"
+        },
+        {
+          "action": "click",
+          "selector": "id=directions_from",
+          "expect": "id=search_input"
+        },
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Central Park, Davis",
+          "waitMs": 2000
+        },
+        {
+          "action": "wait",
+          "selector": "id=suggestion_row_0"
+        },
+        {
+          "action": "click",
+          "selector": "id=suggestion_row_0",
+          "waitMs": 3000
+        },
+        {
+          "action": "wait",
+          "selector": "id=route_summary",
+          "expect": "id=start_nav"
+        },
+        {
+          "action": "click",
+          "selector": "id=start_nav",
+          "observe": {
+            "with": "log",
+            "pattern": "arrow shown",
+            "expect": "appears",
+            "withinMs": 10000
+          },
+          "waitMs": 6000
+        },
+        {
+          "action": "wait",
+          "selector": "id=nav_banner",
+          "expect": "id=nav_compass",
+          "observe": {
+            "with": "frames",
+            "selector": "id=map_view",
+            "samples": 1
+          }
+        }
+      ],
+      "verifier": "model",
+      "question": "Is the blue navigation arrow sitting on the route line exactly where the grey, already-driven part of the route meets the blue part still ahead, is it pointing along the route, and is it clearly larger than the symbols inside the round buttons at the right edge of the screen?"
+    },
+    {
+      "id": "F36",
+      "screen": "Settings",
+      "description": "The Settings hints, judged by the vision model: the hints of Simulate driving (demo), Simulate my location (demo), Keep screen on while navigating, Ask before ending navigation and Vibrate on turns are shown in full over up to three lines, with the titles on one line and each switch centred on its row.",
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "id=settings_vibrate_on_turns",
+          "expect": "id=settings_confirm_end_nav",
+          "observe": {
+            "with": "frames",
+            "selector": "id=page_Settings",
+            "samples": 1
+          },
+          "waitMs": 1000
+        }
+      ],
+      "verifier": "model",
+      "question": "Are the grey hints under the switches (Simulate driving, Simulate my location, Ask before ending navigation, Vibrate on turns) shown in full, wrapping onto a second or third line where needed, with no hint cut off by an ellipsis, each title on a single line, and each switch vertically centred beside its title and hint?"
+    },
+    {
+      "id": "F37",
+      "screen": "Saved",
+      "description": "The Saved symbols, judged by the vision model: the Work row shows a briefcase, and the menu buttons of the Home and Work rows show the three-dot more-options symbol.",
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "id=saved_work_menu",
+          "expect": "id=saved_home_menu",
+          "observe": {
+            "with": "frames",
+            "selector": "id=page_Saved",
+            "samples": 1
+          }
+        }
+      ],
+      "verifier": "model",
+      "question": "Does the Work row show a briefcase (not a shopping bag), and do the menu buttons at the end of the Home and Work rows show three dots in a line (not a 2 x 2 grid of dots)?"
+    },
+    {
+      "id": "F38",
+      "screen": "Search",
+      "description": "Search's rows, judged by the vision model on two frames: before typing, the Work row shows a briefcase and the hint Search for places, addresses and categories. starts at the left edge of the Home and Work texts; after typing Riverside Junior Senior High School, a suggestion name too long for one line takes a second line and the address under it one.",
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "id=search_empty_hint",
+          "expect": "id=search_work_row",
+          "observe": {
+            "with": "frames",
+            "selector": "id=page_Search",
+            "samples": 1
+          },
+          "waitMs": 1000
+        },
+        {
+          "action": "inputText",
+          "selector": "id=search_input",
+          "text": "Riverside Junior Senior High School",
+          "waitMs": 2500
+        },
+        {
+          "action": "wait",
+          "selector": "id=suggestion_name_0",
+          "waitMs": 1000
+        },
+        {
+          "action": "wait",
+          "selector": "id=suggestion_row_0",
+          "observe": {
+            "with": "frames",
+            "selector": "id=page_Search",
+            "samples": 1
+          }
+        }
+      ],
+      "verifier": "model",
+      "question": "In the first picture, does the Work row show a briefcase, and does the grey line Search for places, addresses and categories. start at the same left edge as the texts Home and Work above it? In the second picture, does a suggestion name that is too long for one line continue on a second line instead of ending in an ellipsis after the first, while the grey address under each name keeps to a single line?"
+    },
+    {
+      "id": "F39",
+      "screen": "Place",
+      "description": "Set as Work in a place shows a briefcase, judged by the vision model.",
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "id=place_set_work",
+          "expect": "id=place_set_home",
+          "observe": {
+            "with": "frames",
+            "selector": "id=page_Place",
+            "samples": 1
+          },
+          "waitMs": 1000
+        }
+      ],
+      "verifier": "model",
+      "question": "Does the Set as Work control show a briefcase rather than a shopping bag?"
+    },
+    {
+      "id": "F40",
+      "screen": "Layers",
+      "description": "The Layers panel, judged by the vision model: the five map-type tiles sit evenly inside the panel's side padding with the chosen ring inside it, the title Layers is in the panel title style (bold, section size), and the 3D buildings tile shows a building.",
+      "steps": [
+        {
+          "action": "wait",
+          "selector": "id=look_black",
+          "expect": "id=buildings_3d_tile",
+          "observe": {
+            "with": "frames",
+            "selector": "id=page_Layers",
+            "samples": 1
+          },
+          "waitMs": 1000
+        }
+      ],
+      "verifier": "model",
+      "question": "Are the five map-type tiles evenly spaced across the panel, with the same margin at the left and right edges as the title row above, and the teal ring of the chosen tile wholly inside those margins? Is the title Layers bold and of ordinary section-title size, not a large light headline? Does the 3D buildings tile show a building rather than a grid of four squares?"
     }
   ],
   "constraints": [
-    "In place: the project's build and signing (build-profile.json5, hvigorfile.ts, hvigor/**, oh-package.json5, entry/oh-package.json5, entry/build-profile.json5, AppScope/**, signatures/**), .factory/** and entry/src/ohosTest/ets/test/List.test.ets (generated) belong to no item. Each item adds its strings and colours in element files of its own (resources/base/element/string_<item>.json, color_<item>.json and the dark one), under names prefixed by the item; the existing string.json and color.json stay as they are.",
-    "The map is map/: one MapView (id map_view) on the Map screen; every screen draws on it through VelaMap.shared(); no screen imports @maplibre/native-ffi; what navigation needs of the engine (the follow camera, the driven part of the route, a point's screen position, hiding the dot, the tilt gesture, the pins) is added in map/ by feature:MapEngine only.",
-    "A panel screen (Results, Place, Directions, Steps, Layers, Navigation) is a NavDestination in NavDestinationMode.DIALOG with hideTitleBar(true) and .hitTestBehavior(HitTestMode.Transparent) on the destination and its full-size root, so the map stays drawn and draggable outside its controls; anything drawn over the map needs an opaque colour with a dark value (AppColors.surface is translucent in dark mode).",
-    "The navigation engine, its session, the demo's pace, the alerts' decisions and the location source are logic in model/ with no ArkUI components (an @ObservedV2 state class is allowed), driven by fixes so the unit tests can drive them; the screens only show their state and move the camera.",
-    "Google-free as before: Photon, Nominatim, the basemap's places, FOSSGIS OSRM (https://routing.openstreetmap.de/routed-{car,foot,bike}/route/v1/driving/...) and Valhalla (https://valhalla1.openstreetmap.de/route); every request sends the User-Agent VelaMaps-OpenHarmony (+https://github.com/PimpinPumpkin/Vela); a reroute uses the route's own router.",
-    "Location: geoLocationManager (@kit.LocationKit); APPROXIMATELY_LOCATION and LOCATION are asked on the first tap of the locate button, of Your location or of Start without the demo, never at launch; refused, the system alert Location is off. Turn it on for Vela in your phone's settings. and every screen stays usable; Simulate my location gives fixes without any permission. No flow may depend on the permission dialog: flows use the two demo modes.",
-    "No text-to-speech (not in the public SDK): turn alerts are a short chime of two synthesized sine tones through @ohos.multimedia.audio (AudioRenderer) and Vela's vibration patterns through @kit.SensorServiceKit vibrator (ohos.permission.VIBRATE); the screen is kept on with window.setWindowKeepScreenOn while navigating when the setting says so.",
-    "Out of scope: spoken guidance and voices, lane guidance, speed limits and cameras, traffic lights, bridges, traffic and faster-route offers, navigation in the background, on the lock screen, in a notification or picture-in-picture, Android Auto, trip recording and replay, auto-parking, dead reckoning, walk-away arrival, search along the route, stops and waypoints, the Place sheet's one-tap Start, and everything vela-a-2 left out (Google, transit, offline, Vela's place data, voice search, lists, GPX, contacts, links, shortcuts, satellite, terrain, traffic layer, translations). The services and receivers of the original have no counterpart.",
-    "State management is ArkUI V2 only (@ComponentV2, @Local, @Param, @Event, @ObservedV2, @Trace, @Monitor, @Provider/@Consumer('pathStack')); navigation by name on the shared NavPathStack registered in pages/Index.ets; persistence in @ohos.data.preferences (file vela_settings) flushed after each write.",
-    "Vela's look where it is Vela's own: the banner #00654F with white ink, the bar white or #101214 with 24 vp top corners, the arrow and dot #4285F4 with a white edge, the dot grey #9AA0A6 when stale, the route #1F6FEB ahead and #9AA0A6 driven, the Start pill teal #14857A, the stop pin red, the start a hollow teal circle; Vela's words from strings.xml and EnNavStrings. The platform's where it is the platform's: alerts, switches, radio dialogs, toasts, symbols (SymbolGlyph), the share sheet.",
-    "Every control a flow or a person uses has an id; one without a text has an accessibility text; every UI text is a string resource; names, addresses and roads are data and never translated.",
-    "Logs never carry a coordinate, a typed text, a place or a road name: counts and kinds only, with %{public}s / %{public}d. VelaNav: nav start mode=<m> demo=<bool> steps=<n>, nav step <i>/<n>, nav offroute, nav reroute steps=<n>, nav arrived, nav end, nav alert band=<near|now> side=<s>, nav keep screen on=<bool>. VelaLocation: location fix source=<sim|gps>, location permission <granted|denied>. VelaRoute as before.",
-    "The settings' initial values: Keep screen on while navigating on, Ask before ending navigation off, Vibrate on turns on, Show speed on, Simulate driving (demo) off, Demo speed 1×, Simulate my location (demo) off, nav mute off.",
-    "Tests are hypium suites under entry/src/ohosTest/ets/test/ (List.test.ets is generated from the files present): the engine with Vela's core/src/test/java/app/vela/core/nav/ tests as the oracle, the demo's pace, the tilt arithmetic, the follow camera's formulas, the new settings and the reroute URL."
+    "In place: the project's build and signing (build-profile.json5, hvigorfile.ts, hvigor/**, oh-package.json5, entry/oh-package.json5, entry/build-profile.json5, AppScope/**, signatures/**), .factory/** and entry/src/ohosTest/ets/test/List.test.ets belong to no item. Only the files of this job's items change; every other file of the project stays as it is.",
+    "This job adds no feature: no transit, lists, stops, offline or voice; map/VelaMap.ets and screens/DirectionsPage.ets are not split; the order of the Settings sections stays.",
+    "The 34 F-points of the app as it stands (F1 to F34) pass at the end as they do now; their flows drive with the demo modes Simulate driving and Simulate my location, since the test devices have no position fix. Every id, accessibility label and text a flow names stays as it is.",
+    "State management is ArkUI V2 only (@ComponentV2, @Local, @Param, @Event, @ObservedV2, @Trace, @Monitor, @Provider/@Consumer('pathStack')); navigation by name on the shared NavPathStack of pages/Index.ets; the design system is kit/Kit.ets (Icons, IconButton, AppBar) and theme/Theme.ets (AppColors, Space, Size, Type, Radius); symbols are the platform's, $r('sys.symbol.<name>') through Icons.",
+    "kit/Kit.ets is owned by screen:Map alone; the other items use the Icons it adds (Icons.work, Icons.building) and the changed Icons.more.",
+    "A Path's commands are in px while its width, height and strokeWidth are in vp: a shape drawn with commands is built with the UIContext's vp2px, or drawn with a shape whose points are in vp, so it has the same size in vp on every density.",
+    "English only; every UI text is a string resource; logs never carry a coordinate, a typed text, a place or a road name (counts and kinds only, with %{public}s / %{public}d).",
+    "Light and dark: a colour that is added goes in both resources/base/element and resources/dark/element; nothing drawn over the map uses AppColors.surface (translucent in dark mode).",
+    "The walker cannot swipe: a flow can only tap what is on the first screen of a page; reading a row lower on a scrolling page relies on the layout dump.",
+    "Visual facts kept: Vela's green turn banner #00654F, the bar white or #101214 with 24 vp top corners, the arrow and dot #4285F4 with a white edge, the route #1F6FEB ahead and #9AA0A6 driven, the teal accent #14857A."
   ],
   "permissions": [
     {
@@ -2531,181 +2746,10 @@
   ],
   "workItems": [
     {
-      "id": "feature:MapEngine",
-      "kind": "feature",
-      "title": "What navigation, location and the fixes need from the map engine",
-      "description": "In entry/src/main/ets/map/, keep every existing method, listener and log line (style loaded look=…, pins n=, long press, routes) and add the following.\n(1) The follow camera: easeTo(target: CameraTarget, durationMs: number): void, with CameraTarget { center: GeoPoint; zoom: number; bearing: number; pitch: number; padding: Insets } in vp. It goes through the binding's updateCamera: CameraUpdateMode.ease with animation durationMs, or jump when durationMs is 0. CameraState gains pitch.\n(2) The route in navigation: setNavRoute(points: GeoPoint[] | null). While it is set, only this line is drawn; setRoutes' lines are kept but hidden, and come back on null. setNavProgress(travelledM: number) draws the part already driven in #9AA0A6 and the rest in #1F6FEB, splitting the line at that distance along it.\n(3) screenPoint(p: GeoPoint): ScreenPoint | null, which gives {x, y} in vp in the MapView's frame through MapProjectionHandle. Add onCameraChanged?: (camera: CameraState) => void to MapListener, fired at most once a frame during gestures and animations, so an ArkUI overlay can stay on a coordinate.\n(4) setUserDotVisible(on: boolean), and setUserLocation(point, accuracyMeters, stale: boolean = false): Vela's dot #4285F4 with a white edge and its accuracy halo, grey #9AA0A6 when stale.\n(5) onUserGesture?: (kind: string) => void on MapListener, fired at the start of a 'pan', 'pinch', 'rotate', 'tilt' or 'doubleTap'.\n(6) Tilt: a two-finger vertical drag gives applyCameraDelta a pitch delta, dragging up to tilt, 0.3° per vp, clamped to 0–60°. The two fingers move the same way vertically, more than their spread changes or their angle turns. Pan, pinch and rotate keep working. Keep north up still disables rotation only. resetNorth() also eases the pitch to 0. The arithmetic (classifying the two-finger move, the delta, the clamp) goes in a pure function in MapLogic.ets.\n(7) fitPoints(points, maxZoom?) fits inside the current insets, so Directions' route shows between its card and its panel, and Steps' above its panel.\n(8) Pins: kind 'stop' is a red map pin (#EA4335 with a white centre, its tip on the point, like the To glyph of components/directions/FromToCard.ets). Kind 'start' is a hollow teal circle (a #14857A ring, white inside). The style cannot take images, so draw these two kinds as ArkUI overlays that MapView positions with screenPoint, or as stacked circle layers that read as a pin. Leave the other kinds as they are.\nNo screen imports the binding.\nTests under entry/src/ohosTest/ets/test/features/MapEngine/ (a hypium suite with a default export; negate with expect(x).not()): a 100 vp two-finger upward drag from pitch 0 gives 30°, the pitch never goes over 60 nor under 0, a pinch is not classified as a tilt, a polyline split at a distance gives the right two parts, and wrapDegrees.",
-      "ownedPaths": [
-        "entry/src/main/ets/map/**",
-        "entry/src/ohosTest/ets/test/features/MapEngine/**"
-      ],
-      "dependsOn": [],
-      "tier": "device"
-    },
-    {
-      "id": "data:Model",
-      "kind": "data",
-      "title": "Settings, the location source and the reroute request",
-      "description": "In entry/src/main/ets/model/ (the files directly under it) and a new model/location/, follow the project's patterns: getInstance() singletons, init(context), preferences file vela_settings flushed after each write, the @ObservedV2/@Trace AppSettings, texts from resources by name.\n(1) AppSettings and SettingsStore gain these fields: keepScreenOn true, confirmEndNav false, vibrateOnTurns true, showSpeed true, demoDrive false, demoSpeed 1 (one of 1, 4, 10; any other value is refused and the setting stays as it was), simLocation false with simLat and simLng, navMuted false. Add the setters setKeepScreenOn, setConfirmEndNav, setVibrateOnTurns, setShowSpeed, setDemoDrive, setDemoSpeed(n), setSimLocation(on, lat, lng) and setNavMuted(on), each persisting at once. Add demoSpeedName(n): string (1×, 4×, 10×); formatSpeed(mps: number): string, rounded, in mph or km/h by useImperial (13.4 m/s gives 30 mph, or 48 km/h); and formatClock(epochMs: number): string in the system's 12- or 24-hour format (12:26 PM or 12:26).\n(2) model/location/LocationSource.ets, with no ArkUI: LocationSource.getInstance().\n- A Fix class: lat, lng, accuracyM, speedMps (−1 when unknown), bearingDeg (−1 when unknown), timeMs, source 'gps' | 'sim' | 'replay'.\n- hasPermission(): boolean, and requestPermission(ctx: common.UIAbilityContext): Promise<boolean>, through requestPermissionsFromUser for APPROXIMATELY_LOCATION and LOCATION, logging location permission granted|denied under VelaLocation.\n- startMap(): geoLocationManager.on('locationChange') at a low rate, every few seconds. startNavigation(): once a second, with the navigation scenario (check the request types on API 23). stop().\n- addListener(cb: (fix: Fix) => void) and removeListener(cb); lastFix(): Fix | null; isStale(): boolean, true after 12 s without a fix.\n- setSimulated(on: boolean, lat: number, lng: number). On, a 1 s timer emits a Fix at that point, accuracy 5, source 'sim'; real fixes are ignored and no permission is asked. Off, it stops.\n- pushReplay(fix): for the demo drive; it goes to the listeners and is never taken as the user's location.\nEvery gps or sim fix goes to SearchStore.setUserLocation, so Directions' From reads Your location. Log location fix source=<gps|sim> for the first fix after each start and after each change of source, never a coordinate. init(context) restores the simulated location when the setting is on; entryability/EntryAbility.ets calls it after the stores.\n(3) DirectionsStore.reroute(fix: Fix, mode: string): Promise<Route | null>. It uses the same router as fetch(mode): OSRM, or Valhalla with an avoid option or for a bike. It routes from the fix to the trip's To. For OSRM it appends &bearings=<round heading>,65; when the speed is at least 5 m/s and the accuracy at most 30 m. Build the URL in an exported pure function osrmRerouteUrl(mode, fix, to). It has a 6 s timeout and returns the first route with its worded steps, or null on any failure. It leaves the cached routes and the selection as they are. It logs reroute router=<osrm|valhalla> ok=<bool> under VelaRoute. Also export distanceM(aLat, aLng, bLat, bLng) (haversine) from model/Support.ets.\nTests in a new suite under entry/src/ohosTest/ets/test/model/ (keep Stores.test.ets passing):\n- the new defaults, and persistence: a fresh SettingsStore after init reads what the first one saved;\n- setDemoSpeed refusing 3;\n- formatSpeed in both units;\n- formatClock;\n- osrmRerouteUrl with bearings (speed 10, accuracy 8, heading 92.4 gives bearings=92,65;) and without them (speed 2);\n- a simulated fix having accuracy 5 and source sim.",
-      "ownedPaths": [
-        "entry/src/main/ets/model/*.ets",
-        "entry/src/main/ets/model/location/**",
-        "entry/src/main/ets/entryability/EntryAbility.ets",
-        "entry/src/main/resources/base/element/string_model.json",
-        "entry/src/ohosTest/ets/test/model/**"
-      ],
-      "dependsOn": []
-    },
-    {
-      "id": "feature:NavEngine",
-      "kind": "feature",
-      "title": "The navigation engine, session, demo drive and alerts",
-      "description": "A port in entry/src/main/ets/model/nav/, with no ArkUI components, of Vela's core nav/NavEngine.kt (update() at line 267), nav/NavSession.kt (reroute at line 1450, its constants from line 1894, the arrival), nav/NavModels.kt, i18n/NavStrings.kt (EnNavStrings, line 180), location/DemoTrace.kt and feedback/Haptics.kt. Its tests port core/src/test/java/app/vela/core/nav/ (NavEngineWrongTurnTest, StartPromptsTest and the others that cover these parts). The files:\n\nNavModels.ets: NavState, an @ObservedV2 class with @Trace fields:\n- the trip: active, demo, mode, phase ('driving', 'rerouting' or 'arrived'), stepIndex, stepCount;\n- the banner: maneuverType, maneuverModifier, instruction, distanceToManeuverM;\n- the Then tab: thenShown, thenType, thenModifier, thenInstruction;\n- what remains: remainingM, remainingS, etaMs, roadName;\n- the car: speedMps, lat, lng (snapped), headingDeg, travelledM;\n- the arrival card: tripS, tripM, destName, destAddress.\nNavEvent as in Vela.\n\nNavEngine.ets: the per-fix engine, pure.\n- Snapping: each fix is snapped within a window from 60 m behind to 600 m ahead of the distance travelled, scored by the perpendicular distance plus 0.02 per metre along. A snap is accepted within 60 m, and the distance travelled only increases.\n- The distance to the next maneuver is measured along the route. The step advances when that distance is at most clamp(v·2.5 s, 5, 90 m). Maneuvers more than 75 m behind are skipped.\n- The corridor depends on the mode, with acc clamped to 3–40 m (12 m when unknown). Drive: 18 + 2.0·acc, within 24–70 m. Bike: 12 + 1.9·acc, within 18–55 m. Walk: 8 + 1.8·acc, within 15–50 m. The far distance is twice the corridor, capped at 110, 75 and 60 m. The moving floor is 2.0, 1.0 or 0.6 m/s.\n- Counting toward a reroute: a moving fix outside the corridor counts 1, beyond the far distance 2. A stationary fix counts only beyond the far distance. A course more than 60° off the route's bearing counts 1, from 5 m/s with accuracy at most 30 m. A fix in the corridor on the route's heading resets the count. Three counts make a reroute. There is no reroute while both the remaining and the straight-line distance to the destination are under 150 m.\n\nNavSession.ets: the route, the engine per fix, and the following.\n- The reroute, through an injected fetcher (fix: Fix, mode: string) => Promise<Route | null>, which the controller binds to DirectionsStore.reroute. One request at a time, 10 s between adopted reroutes. A reroute is dropped when the car is back on the old line for two fixes, or when the new route does not end within 500 m of the destination. A demo session never reroutes.\n- Arrival, on the last step, by any of: 25 m or less remaining along the route; 40 m or less in a straight line; 50 m or less remaining while stopped within 60 m.\n- The ETA: the current step pro-rated by what is left of it, plus the later steps' durations. When those add up to under 70% of the route's duration, it is the remaining distance over 13.4 m/s instead. etaMs is now plus the ETA.\n- The alert bands: near at max(150 m, v·10 s) rounded to 50 m, and now at clamp(v·2.5 s, 25, 90 m), each once per maneuver.\n- The logs under VelaNav: nav step <i>/<n> (1-based), nav offroute, nav reroute steps=<n>, nav arrived, nav alert band=<near|now> side=<left|right|straight>.\n\nNavStrings.ets: phrase(type, modifier, road, exit) as EnNavStrings words it (turn left onto East 7th Street gives Turn left onto East 7th Street). The Then rule: shown when the next maneuver is within 500 m of the current one. abbreviateRoad as Vela does (Richards Boulevard gives Richards Blvd). Texts come from resources/base/element/string_nav.json, read by name (resourceManager.getStringByNameSync), since the test HAP numbers resources differently.\n\nDemoTrace.ets: DemoTrace.kt's pace as a timed list of replay fixes (accuracy 5, with bearing and speed).\n- Each step is driven at its length over its time, clamped to 4.5–38 m/s.\n- Bends of 18, 40, 70 and 120° are taken at 13, 8, 5 and 3 m/s.\n- Acceleration is 1.8 m/s² and braking 2.2 m/s².\n- There is a 3 s hold at the start, and the drive ends at speed 0.\nA DemoDriver emits one fix per simulated second, every 1/demoSpeed s of real time, through LocationSource.pushReplay.\n\nNavFeedback.ets:\n- The chime: two sine tones synthesized to PCM and played with an AudioRenderer (@kit.AudioKit), at each band.\n- The reroute earcon: 659.25 Hz for 140 ms, then 440 Hz for 190 ms, at most once every 30 s.\n- Vibration (@kit.SensorServiceKit vibrator) in Haptics.kt's patterns: two pulses for left, three short ones for right.\n- When muted, no chime; with vibrateOnTurns off, no vibration.\n\nNavController.ets, NavController.getInstance():\n- state: NavState.\n- start(ctx: common.UIAbilityContext): Promise<string>, which returns 'started', 'started_from_here', 'denied' or 'no_route'. It takes the selected route of DirectionsStore. With demoDrive on, it drives that route with the DemoDriver from its own start. Otherwise it needs a gps fix: it asks LocationSource.requestPermission when needed ('denied' when refused) and calls startNavigation(). A simulated location alone never drives. When From is a place more than 150 m from the fix (START_FROM_ME_M), it sets From to my_location, fetches the route again and returns 'started_from_here'. It logs nav start mode=<mode> demo=<bool> steps=<n>.\n- end(): stops the fixes and the feedback, sets active false and logs nav end.\n- toggleMute(), through SettingsStore.setNavMuted.\n- remainingSteps(): RouteStep[], from the next maneuver.\n\nTests under entry/src/ohosTest/ets/test/nav/:\n- progress along a synthetic route (distance travelled is monotonic, the distance to the maneuver along the route);\n- the step's advance at the clamp;\n- a wrong turn reroutes after three counts, with a fake fetcher;\n- no reroute inside the destination zone;\n- each arrival rule;\n- the ETA, pro-rated and with the 70% fallback;\n- the phrases and the Then rule (shown at 400 m, not at 600 m);\n- the demo's pace (a 70° bend at 5 m/s, the 4.5–38 clamp, the 3 s hold, the end at 0).",
-      "ownedPaths": [
-        "entry/src/main/ets/model/nav/**",
-        "entry/src/main/resources/base/element/string_nav.json",
-        "entry/src/ohosTest/ets/test/nav/**"
-      ],
-      "dependsOn": [
-        "data:Model"
-      ]
-    },
-    {
-      "id": "screen:Navigation",
-      "kind": "screen",
-      "title": "The Navigation screen",
-      "description": "A new screens/NavigationPage.ets, export struct NavigationPage, registered by screen:Map in pages/Index.ets under the name Navigation, with its parts in components/nav/. It follows the Navigation screen of the spec: ids, texts and colours, and the page id page_Navigation on the NavDestination. It is in dialog mode with hideTitleBar and .hitTestBehavior(HitTestMode.Transparent) on the destination and its full-size root, like DirectionsPage.ets.\nIt shows NavController.getInstance().state. On appear:\n- VelaMap.setNavRoute(the selected route's points), setPins with only the stop pin, setUserDotVisible(false);\n- with keepScreenOn, window.getLastWindow(ctx) and setWindowKeepScreenOn(true), logging nav keep screen on=<bool> under VelaNav;\n- the camera cuts flat to the car (easeTo with duration 0), then eases the tilt in over about 3 s.\nOn each fix: setNavProgress(travelledM), and one easeTo:\n- zoom 18.5 − (v/30)·(18.5 − 15.8), with v clamped to 0–30 m/s;\n- tilt 55° heading-up and 0° north-up, capped by zoom (full at 15 and closer, flat at 12.5 and farther, linear between);\n- bearing the heading eased (or 0 north-up);\n- a top padding that puts the car 72.5% down the map.\nPut these formulas in a pure components/nav/NavCamera.ets and test them under entry/src/ohosTest/ets/test/navscreen/.\nThe arrow is a blue #4285F4 shape with a white edge, an ArkUI overlay at VelaMap.screenPoint(snapped position), rotated by heading minus the camera's bearing. It is moved on onCameraChanged.\nCamera modes:\n- a pan (onUserGesture 'pan') detaches the camera, and nav_recenter replaces nav_speed;\n- a pinch keeps following at the zoom it chose;\n- nav_overview fits the rest of the route above the bar (fitPoints with the bar as bottom inset) and refits it every 4 s; pressed again, or Re-center, it follows again.\nThe parts: the banner and Then tab, the bar, the right-hand column (nav_compass, nav_overview, nav_mute, with nav_muted or nav_unmuted on its glyph), nav_speed (SettingsStore.formatSpeed, shown when showSpeed is on), nav_road, and the arrival card with nav_done. The distances use SettingsStore.formatDistance, the times formatDuration, the clock formatClock. The maneuver symbols are SymbolGlyphs by OSRM type and modifier, the same mapping as StepsPage. Colours: #00654F with white for the banner, the bar white or #101214, in color_navigation.json, base and dark; never AppColors.surface over the map.\nEnding:\n- Back (onBackPressed returns true) always asks, with the kit's ConfirmDialog: End navigation?, The route and its stops are cleared., End, Keep going.\n- nav_end asks only with confirmEndNav.\n- Ending: NavController.end(), setNavRoute(null), setRoutes([]), setPins([]), setInsets to 0, setUserDotVisible(true), the pitch eased to 0, keep screen on off, DirectionsStore.clear(), then pathStack.clear(), so the bare map shows with the home controls.\n- Done ends the same way.\nnav_steps pushes Steps by name. Every text is in string_navigation.json, from Vela's strings.xml: Re-center, End navigation?, The route and its stops are cleared., End, Keep going, You've arrived, Then, Rerouting…, Route overview, Mute, Unmute, Done.",
-      "screens": [
-        "Navigation"
-      ],
-      "fPoints": [
-        "F18",
-        "F19",
-        "F20",
-        "F21",
-        "F22",
-        "F23",
-        "F24",
-        "F27",
-        "F34"
-      ],
-      "ownedPaths": [
-        "entry/src/main/ets/screens/NavigationPage.ets",
-        "entry/src/main/ets/components/nav/**",
-        "entry/src/main/resources/base/element/string_navigation.json",
-        "entry/src/main/resources/base/element/color_navigation.json",
-        "entry/src/main/resources/dark/element/color_navigation.json",
-        "entry/src/ohosTest/ets/test/navscreen/**"
-      ],
-      "dependsOn": [
-        "feature:MapEngine",
-        "feature:NavEngine",
-        "data:Model"
-      ],
-      "tier": "device"
-    },
-    {
-      "id": "screen:Directions",
-      "kind": "screen",
-      "title": "Directions: Start, labelled tabs, the route fitted, Share's text",
-      "description": "In screens/DirectionsPage.ets and components/directions/, keep everything the screen does and its ids, and make these changes.\n(1) Start: a filled teal pill (#14857A, a navigation symbol and Start, id start_nav), first in the actions row before directions_steps and directions_share_pill, as in Vela's docs/screenshots/04-directions.png. It shows while a route is selected. On tap it awaits NavController.getInstance().start(ctx).\n- 'denied': the alert Location is off. Turn it on for Vela in your phone's settings. with OK, and the panel stays.\n- 'started_from_here': the toast Starting from where you are, then as 'started'.\n- 'started': set the insets to 0 without clearing the trip or the routes (closeAll must not run), then pathStack.clear(false) and pushPathByName('Navigation', '').\n- 'no_route': nothing.\nThe page's aboutToDisappear must not clear DirectionsStore while NavController.state.active.\n(2) The mode tabs get an accessibility text, Drive, Walk or Bike followed by the time, which the layout dump must report as each tab's description: check it with dump_layout, and set accessibilityDescription as well if accessibilityText alone does not show there. The Bike tab shows a bicycle symbol (find the sys.symbol name with api_search, else a bicycle glyph), not a map pin.\n(3) The camera: measure the card and the panel with onAreaChange, then setInsets(top: the card's bottom, bottom: the panel's height) and fitPoints of the selected route. Do this once both are known, again after a change of mode, route or size, and when the screen is shown again.\n(4) hidePlace removes Place only, never Results, so Back to Place and then Place's close finds Results again.\n(5) Share: the Want carries the text in parameters { 'ohos.extra.text': text }, with type text/plain and the action ohos.want.action.sendData, as PlacePage.ets does, keeping the pasteboard fallback. Build the Want in a pure function in components/directions/ and test it under entry/src/ohosTest/ets/test/directions/.\nNew texts go in string_directions.json.",
-      "screens": [
-        "Directions"
-      ],
-      "fPoints": [
-        "F4",
-        "F17",
-        "F18",
-        "F25",
-        "F28",
-        "F29",
-        "F31"
-      ],
-      "ownedPaths": [
-        "entry/src/main/ets/screens/DirectionsPage.ets",
-        "entry/src/main/ets/components/directions/**",
-        "entry/src/main/resources/base/element/string_directions.json",
-        "entry/src/ohosTest/ets/test/directions/**"
-      ],
-      "dependsOn": [
-        "data:Model",
-        "feature:MapEngine",
-        "feature:NavEngine"
-      ]
-    },
-    {
-      "id": "screen:Steps",
-      "kind": "screen",
-      "title": "Steps: scrolls to its end, the depart arrow, and the steps still ahead",
-      "description": "In screens/StepsPage.ets (and components/steps/ for new parts), keep the ids and the wording.\n(1) The list sits inside the panel: a Column whose List has layoutWeight(1) under the header, within the panel's height. It scrolls to its end with bottom padding of the bottom safe area plus Space.xl, so the last row is never under the panel's edge or the navigation bar.\n(2) The first step, the depart, shows a depart arrow symbol, as Vela's StepsSheet does, not a hollow circle.\n(3) Opened from Directions (NavController.getInstance().state.active false): setInsets with the panel's measured height as bottom, and fitPoints of the selected route, so the route shows above the panel. Restore Directions' insets on close.\n(4) Opened from Navigation (active true): list NavController.getInstance().remainingSteps(), so step_text_0 is the next maneuver. steps_summary shows the remaining time · distance from the state. A tap on a row does not move the camera. Close pops back to Navigation.",
-      "screens": [
-        "Steps"
-      ],
-      "fPoints": [
-        "F5",
-        "F30",
-        "F34"
-      ],
-      "ownedPaths": [
-        "entry/src/main/ets/screens/StepsPage.ets",
-        "entry/src/main/ets/components/steps/**",
-        "entry/src/ohosTest/ets/test/steps/**"
-      ],
-      "dependsOn": [
-        "feature:NavEngine"
-      ]
-    },
-    {
-      "id": "screen:Results",
-      "kind": "screen",
-      "title": "Results: hide while not on top, keep the list",
-      "description": "In screens/ResultsPage.ets (components/results/ for new parts), keep the ids and the behaviour, and make these changes. While another destination is above it (NavDestination onHidden), Results stays on the stack but hides its panel (visibility None) and leaves the map's pins and insets alone, as PlacePage.ets does. onShown shows the same list again, without a new request, and redraws its result pins and its bottom inset. Clear the pins and the inset only when the user closes Results (results_close, or Back through onBackPressed), not in aboutToDisappear: when Directions removes or covers it, Directions' pins must stay.",
-      "screens": [
-        "Results"
-      ],
-      "fPoints": [
-        "F3",
-        "F11",
-        "F31"
-      ],
-      "ownedPaths": [
-        "entry/src/main/ets/screens/ResultsPage.ets",
-        "entry/src/main/ets/components/results/**",
-        "entry/src/ohosTest/ets/test/results/**"
-      ],
-      "dependsOn": []
-    },
-    {
-      "id": "screen:Settings",
-      "kind": "screen",
-      "title": "Settings: the Diagnostics and Navigation groups",
-      "description": "In screens/SettingsPage.ets and components/settings/ (SettingsOptions gains the demo speed choices), add two groups right after Appearance, in this order: Diagnostics, then Navigation. Then come Map, Routes, Search and Privacy as now. The walker taps only what is on screen, and the flows use these rows, so they must sit near the top.\n- Diagnostics: ToggleRow Simulate driving (demo) (eid settings_demo_drive) with its hint; ListRow Demo speed (eid settings_demo_speed, valueId settings_demo_speed_value, value SettingsStore.demoSpeedName), which opens the ContentDialog with the radio rows 1×, 4× and 10× and closes on a choice; ToggleRow Simulate my location (demo) (eid settings_sim_location) with its hint. Turning it on calls SettingsStore.setSimLocation(true, lat, lng) with VelaMap.shared().camera's center and LocationSource.getInstance().setSimulated(true, lat, lng). Off turns both off.\n- Navigation: ToggleRows Keep screen on while navigating (settings_keep_screen_on), Ask before ending navigation (settings_confirm_end_nav), Vibrate on turns (settings_vibrate_on_turns), each with Vela's hint word for word as the spec gives it, and Show speed (settings_show_speed), bound to the SettingsStore setters.\nEach switch's id is on the switch, so that checked= reads its state, as the existing ToggleRows do. The texts go in string_settings.json.",
-      "screens": [
-        "Settings"
-      ],
-      "fPoints": [
-        "F13",
-        "F14",
-        "F18",
-        "F22",
-        "F25",
-        "F26"
-      ],
-      "ownedPaths": [
-        "entry/src/main/ets/screens/SettingsPage.ets",
-        "entry/src/main/ets/components/settings/**",
-        "entry/src/main/resources/base/element/string_settings.json",
-        "entry/src/ohosTest/ets/test/settings/**"
-      ],
-      "dependsOn": [
-        "data:Model"
-      ]
-    },
-    {
       "id": "screen:Map",
       "kind": "screen",
-      "title": "The home screen, the navigation host and what every screen shares",
-      "description": "This item owns what every screen shares: pages/Index.ets, kit/, theme/, common/, module.json5, and the home screen screens/MapPage.ets with components/map/.\n(1) Index.ets: register Navigation, importing NavigationPage from ../screens/NavigationPage (written by screen:Navigation). Keep the rest.\n(2) MapPage: replace the 150 ms poll of the stack with this.getUIContext().getUIObserver().on('navDestinationSwitch', …), off in aboutToDisappear. panelOpen is true while the destination on top is Results, Place, Directions, Steps, Layers or Navigation; the search pill, the chips and the buttons hide then.\n(3) The chips: the horizontal Scroll spans to the screen's right edge, with no end margin; the first chip stays aligned with the pill's start.\n(4) The locate button: with LocationSource.getInstance(), use the simulated location at once when it is on. Otherwise, on the first tap, requestPermission; refused, the kit's ConfirmDialog with one button showing Location is off. Turn it on for Vela in your phone's settings. and OK. Granted, startMap(). Each fix calls VelaMap.setUserLocation(point, accuracy, LocationSource.isStale()), and a timer re-checks staleness every few seconds. The button flies to the user at zoom 16 and follows each fix until onUserGesture('pan'). While Navigation is open, leave the dot and the camera to it. Where the map opens: Where I am uses the same source.\n(5) module.json5: add ohos.permission.VIBRATE with its reason. Keep INTERNET and the two location permissions (user_grant), each with its reason and usedScene. The reason strings go in string_map.json.",
+      "title": "Kit symbols and the Map's location-off alert",
+      "description": "(1) kit/Kit.ets, class Icons: set more to $r('sys.symbol.more') (the platform's three-dot more-options symbol, replacing sys.symbol.dot_grid_2x2); add static readonly work: Resource = $r('sys.symbol.briefcase') for Work, and static readonly building: Resource = $r('sys.symbol.building') for the 3D buildings tile. Keep bag and gridView as they are (other items stop using them for Work and 3D buildings). If a symbol name does not resolve in the build, pick the nearest one the SDK's symbol list has (a briefcase, three horizontal dots, a building) and say which in the report. Nothing else in Kit changes. (2) screens/MapPage.ets: when location is refused after the locate button's request, show the system alert as DirectionsPage.startNav does: this.getUIContext().showAlertDialog({ message: $r('app.string.map_location_off'), autoCancel: true, confirm: { value: $r('app.string.map_alert_ok'), action: () => {} } }), with map_location_off reading Location is off. Turn it on for Vela in your phone's settings. Remove the ConfirmDialog with the sentence as its title and its locationOff state (and the ConfirmDialog import if nothing else uses it). Add map_alert_ok (OK) to string_map.json. Everything else on the Map screen stays, with its ids. No flow can trigger the refusal (the walker cannot answer the permission dialog): check the code path by reading it, and build.",
       "screens": [
         "Map"
       ],
@@ -2719,20 +2763,156 @@
         "F33"
       ],
       "ownedPaths": [
+        "entry/src/main/ets/kit/Kit.ets",
         "entry/src/main/ets/screens/MapPage.ets",
-        "entry/src/main/ets/components/map/**",
-        "entry/src/main/ets/pages/Index.ets",
-        "entry/src/main/ets/kit/**",
-        "entry/src/main/ets/theme/**",
-        "entry/src/main/ets/common/**",
-        "entry/src/main/module.json5",
-        "entry/src/main/resources/base/element/string_map.json",
-        "entry/src/ohosTest/ets/test/map/**"
+        "entry/src/main/resources/base/element/string_map.json"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "screen:Navigation",
+      "kind": "screen",
+      "title": "The navigation arrow at its size and on the car; one keep-screen-on",
+      "description": "(1) The arrow. components/nav/NavParts.ets draws NavArrow as a Path with commands 'M 24 4 L 41 42 L 24 33 L 7 42 Z' in a 48 vp Shape; Path commands are px, so on a phone with three px to the vp it is drawn at a third of its size in the box's top-left corner, about 8 vp across, and screens/NavigationPage.ets places the box (ARROW_SIZE 48, placeArrow) as if the arrow filled it. Make it Vela's size (NavFraming.kt line 41: 202 px on a 1080 px screen, about 56 vp tall): the same arrowhead shape, blue $r('app.color.navigation_arrow') with a white edge ($r('app.color.navigation_arrow_edge')) about 3 vp wide, round joins, and a soft shadow (.shadow on the shape, a new colour navigation_arrow_shadow in color_navigation.json base and dark if it needs one). Draw it so its size is in vp on every density: build the commands from vp coordinates with this.getUIContext().vp2px, or use a shape whose points are in vp; keep a margin in the box for the stroke and the shadow. Export the arrow's box size from NavParts and use it in NavigationPage for the position (centre minus half the box) and rotate about the box's centre ('50%', '50%'), so the arrow's centre is on VelaMap.screenPoint(snapped position) at every tilt and zoom and it turns about that centre. (2) The offset: the arrow was also about 26 vp above its point, more than the box alone explains. Check on the device that screenPoint's frame (the MapView's) and the overlay's frame (the root Stack of the NavDestination) start at the same window position; if they do not (safe area, status bar, avoid area), add the difference, measured with onAreaChange's globalPosition of both or the window's avoid area. (3) Keep: hitTestBehavior(HitTestMode.None), hidden until there is a fix, and the log line arrow shown x=<n> y=<n> under VelaNav. (4) Keep screen on: NavController.begin() already sets the window's keep-screen-on flag, logs nav keep screen on=<bool> and releases it in end(); remove NavigationPage's keepScreenOn() and releaseScreen() and their calls (aboutToAppear, aboutToDisappear, endNavigation), and the window import if nothing else uses it, so each start logs the line once. F18 still reads nav keep screen on=true from the controller. Check the result on the device before reporting: a screenshot of a demo drive at 4× a few seconds after Start, with the arrow on the route where grey meets blue and clearly larger than the round buttons' glyphs, and the log with one nav keep screen on line per start. Keep the NavCamera tests passing.",
+      "screens": [
+        "Navigation"
+      ],
+      "fPoints": [
+        "F18",
+        "F19",
+        "F20",
+        "F21",
+        "F22",
+        "F23",
+        "F24",
+        "F27",
+        "F34",
+        "F35"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/screens/NavigationPage.ets",
+        "entry/src/main/ets/components/nav/**",
+        "entry/src/main/resources/base/element/color_navigation.json",
+        "entry/src/main/resources/dark/element/color_navigation.json"
+      ],
+      "dependsOn": [],
+      "tier": "device"
+    },
+    {
+      "id": "screen:Settings",
+      "kind": "screen",
+      "title": "Settings: hints that wrap",
+      "description": "In components/settings/CompactRows.ets, CompactToggleRow and CompactListRow: the hint (subtitle) wraps to as many lines as it needs, three at most (maxLines(3), ellipsis only past the third), so the whole of Start drives the planned route as a simulation instead of using GPS. Turn off to navigate for real., Pretends you're at the map's center, for demos and screenshots. Turn off to use real GPS., Back during a drive always asks first. With this on, the red X asks too, Direction-coded buzzes at each turn, distinct for left vs right, so you can follow a route by feel., the 3D buildings and the Keep north up hints are read. The row grows with it; the title stays on one line with its ellipsis; the title and hint stay in the column left of the switch (layoutWeight(1)), and the switch, the value and the chevron stay centred on the row's height (alignItems(VerticalAlign.Center)). Update the file's top comment, which says a hint stays on one line. Keep the rows' ids, the switch's id on the Toggle (so checked= reads it), the response region and the vertical padding. The rows the flows tap (settings_theme, settings_units, settings_demo_drive, settings_demo_speed, settings_sim_location, settings_keep_screen_on, settings_confirm_end_nav) must stay on the first screen of a 360 x 800 vp phone: if one of them would fall below, tighten the section headers' and rows' vertical padding (never the hints' lines) rather than move it. screens/SettingsPage.ets changes only if that needs it; the section order stays.",
+      "screens": [
+        "Settings"
+      ],
+      "fPoints": [
+        "F12",
+        "F13",
+        "F14",
+        "F18",
+        "F19",
+        "F20",
+        "F21",
+        "F22",
+        "F23",
+        "F24",
+        "F25",
+        "F26",
+        "F27",
+        "F34",
+        "F36"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/components/settings/CompactRows.ets",
+        "entry/src/main/ets/screens/SettingsPage.ets"
+      ],
+      "dependsOn": []
+    },
+    {
+      "id": "screen:Saved",
+      "kind": "screen",
+      "title": "Saved: the briefcase and the three-dot menus",
+      "description": "In components/saved/SlotRow.ets the Work row's glyph becomes Icons.work (the briefcase screen:Map adds to Kit) instead of Icons.bag. The menu buttons of SlotRow (saved_home_menu, saved_work_menu) and SavedRow (saved_menu_<i>, the recent rows' menus) keep Icons.more, which screen:Map changes to the three-dot sys.symbol.more; check that no row draws the 2 x 2 grid any other way. Ids and accessibility labels stay as they are. screens/SavedPage.ets changes only if it names Icons.bag or the grid itself.",
+      "screens": [
+        "Saved"
+      ],
+      "fPoints": [
+        "F7",
+        "F8",
+        "F37"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/components/saved/**",
+        "entry/src/main/ets/screens/SavedPage.ets"
       ],
       "dependsOn": [
-        "data:Model",
-        "feature:MapEngine",
-        "screen:Navigation"
+        "screen:Map"
+      ]
+    },
+    {
+      "id": "screen:Search",
+      "kind": "screen",
+      "title": "Search: two-line names, one-line addresses, the hint aligned, the briefcase",
+      "description": "(1) components/search/SearchRow.ets: the title (suggestion_name_<i> and the other rows' names) takes up to two lines (maxLines(2)) and the subtitle, the grey address, one line (maxLines(1)), each with an ellipsis; keep the minimum heights and the trailing fill button. (2) screens/SearchPage.ets, idleList: the hint search_empty_hint starts at the left edge of the Home and Work rows' texts: its left padding is the row's padding, the glyph and the row's gap, Space.l + Size.icon + Space.m (now Space.l + Size.icon + Space.l). (3) The Work row (search_work_row) uses Icons.work (the briefcase screen:Map adds to Kit) instead of Icons.bag. Ids and accessibility labels stay as they are.",
+      "screens": [
+        "Search"
+      ],
+      "fPoints": [
+        "F2",
+        "F3",
+        "F7",
+        "F10",
+        "F16",
+        "F31",
+        "F38"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/components/search/**",
+        "entry/src/main/ets/screens/SearchPage.ets"
+      ],
+      "dependsOn": [
+        "screen:Map"
+      ]
+    },
+    {
+      "id": "screen:Place",
+      "kind": "screen",
+      "title": "Place: Set as Work with a briefcase",
+      "description": "In screens/PlacePage.ets, the Set as Work control (id place_set_work) uses Icons.work (the briefcase screen:Map adds to Kit) instead of Icons.bag. Nothing else changes; its id and accessibility label stay.",
+      "screens": [
+        "Place"
+      ],
+      "fPoints": [
+        "F3",
+        "F9",
+        "F39"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/screens/PlacePage.ets"
+      ],
+      "dependsOn": [
+        "screen:Map"
+      ]
+    },
+    {
+      "id": "screen:Layers",
+      "kind": "screen",
+      "title": "Layers: even tiles, the panel title style, a building",
+      "description": "(1) The five LookTiles are 56 vp swatches with 4 vp padding and a 2 vp ring, 68 vp each, 340 vp in a row that has 328 vp between the panel's 16 vp paddings on a 360 vp phone, so the row overflows to the right. Size the tiles from the row instead: Row({ space: Space.s }) at width 100% inside the panel's padding, each LookTile with layoutWeight(1), its swatch filling the tile's width with aspectRatio(1), and the ring (border) inside the tile's own box, so the gaps are even and the chosen tile's ring stays inside the padding on both sides. The name under each swatch stays one line. Change components/layers/LookTile.ets for this. (2) The title Layers takes the panel title style of Results' results_title: Type.subtitle, FontWeight.Bold, AppColors.textPrimary (now Type.title, regular). (3) The 3D buildings tile shows Icons.building (sys.symbol.building, added to Kit by screen:Map) instead of Icons.gridView. Keep the ids (look_vela, look_bright, look_positron, look_fiord, look_black, buildings_3d_tile, layers_close), the insets and what a choice does.",
+      "screens": [
+        "Layers"
+      ],
+      "fPoints": [
+        "F12",
+        "F40"
+      ],
+      "ownedPaths": [
+        "entry/src/main/ets/screens/LayersPage.ets",
+        "entry/src/main/ets/components/layers/**"
+      ],
+      "dependsOn": [
+        "screen:Map"
       ]
     }
   ]
