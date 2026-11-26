@@ -9,6 +9,7 @@ export struct LookTile {
   @Param road: Resource = $r('app.color.layers_vela_road');
   @Param water: Resource = $r('app.color.layers_vela_water');
   @Param chosen: boolean = false;
+  @Param tileWidth: number = 60;
   @Event onPick: () => void = () => {};
 
   build() {
@@ -40,7 +41,8 @@ export struct LookTile {
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
-    .layoutWeight(1)
+    .width(this.tileWidth)
+    .clip(true)
     .padding(Space.xs)
     .borderWidth(Space.xs / 2)
     .borderColor(this.chosen ? AppColors.brand : Color.Transparent)

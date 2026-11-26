@@ -13,6 +13,7 @@ export struct LayersPage {
   @Consumer('pathStack') pathStack: NavPathStack = new NavPathStack();
   @Local look: string = 'vela';
   @Local buildings: boolean = true;
+  @Local tileW: number = 56;
 
   aboutToAppear(): void {
     this.reload();
@@ -81,23 +82,29 @@ export struct LayersPage {
             .fontColor(AppColors.textSecondary)
             .margin({ top: Space.s, bottom: Space.s })
           Row({ space: Space.s }) {
-            LookTile({ eid: 'look_vela', label: $r('app.string.look_vela'), chosen: this.look === 'vela',
+            LookTile({ eid: 'look_vela', label: $r('app.string.look_vela'), chosen: this.look === 'vela', tileWidth: this.tileW,
               land: $r('app.color.layers_vela_land'), road: $r('app.color.layers_vela_road'),
               water: $r('app.color.layers_vela_water'), onPick: () => { this.pickLook('vela'); } })
-            LookTile({ eid: 'look_bright', label: $r('app.string.look_bright'), chosen: this.look === 'bright',
+            LookTile({ eid: 'look_bright', label: $r('app.string.look_bright'), chosen: this.look === 'bright', tileWidth: this.tileW,
               land: $r('app.color.layers_bright_land'), road: $r('app.color.layers_bright_road'),
               water: $r('app.color.layers_bright_water'), onPick: () => { this.pickLook('bright'); } })
-            LookTile({ eid: 'look_positron', label: $r('app.string.look_positron'), chosen: this.look === 'positron',
+            LookTile({ eid: 'look_positron', label: $r('app.string.look_positron'), chosen: this.look === 'positron', tileWidth: this.tileW,
               land: $r('app.color.layers_positron_land'), road: $r('app.color.layers_positron_road'),
               water: $r('app.color.layers_positron_water'), onPick: () => { this.pickLook('positron'); } })
-            LookTile({ eid: 'look_fiord', label: $r('app.string.look_fiord'), chosen: this.look === 'fiord',
+            LookTile({ eid: 'look_fiord', label: $r('app.string.look_fiord'), chosen: this.look === 'fiord', tileWidth: this.tileW,
               land: $r('app.color.layers_fiord_land'), road: $r('app.color.layers_fiord_road'),
               water: $r('app.color.layers_fiord_water'), onPick: () => { this.pickLook('fiord'); } })
-            LookTile({ eid: 'look_black', label: $r('app.string.look_black'), chosen: this.look === 'black',
+            LookTile({ eid: 'look_black', label: $r('app.string.look_black'), chosen: this.look === 'black', tileWidth: this.tileW,
               land: $r('app.color.layers_black_land'), road: $r('app.color.layers_black_road'),
               water: $r('app.color.layers_black_water'), onPick: () => { this.pickLook('black'); } })
           }
           .width('100%')
+          .onAreaChange((o: Area, n: Area) => {
+            const w = (Number(n.width) - 4 * Space.s) / 5;
+            if (w > 0 && Math.abs(w - this.tileW) > 0.5) {
+              this.tileW = w;
+            }
+          })
 
           Text($r('app.string.layers_map_details'))
             .fontSize(Type.secondary)
