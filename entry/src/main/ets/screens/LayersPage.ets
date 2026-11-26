@@ -62,7 +62,8 @@ export struct LayersPage {
         Column() {
           Row() {
             Text($r('app.string.title_Layers'))
-              .fontSize(Type.title)
+              .fontSize(Type.subtitle)
+              .fontWeight(FontWeight.Bold)
               .fontColor(AppColors.textPrimary)
               .layoutWeight(1)
             IconButton({
@@ -79,7 +80,7 @@ export struct LayersPage {
             .fontSize(Type.secondary)
             .fontColor(AppColors.textSecondary)
             .margin({ top: Space.s, bottom: Space.s })
-          Row() {
+          Row({ space: Space.s }) {
             LookTile({ eid: 'look_vela', label: $r('app.string.look_vela'), chosen: this.look === 'vela',
               land: $r('app.color.layers_vela_land'), road: $r('app.color.layers_vela_road'),
               water: $r('app.color.layers_vela_water'), onPick: () => { this.pickLook('vela'); } })
@@ -97,7 +98,6 @@ export struct LayersPage {
               water: $r('app.color.layers_black_water'), onPick: () => { this.pickLook('black'); } })
           }
           .width('100%')
-          .justifyContent(FlexAlign.SpaceBetween)
 
           Text($r('app.string.layers_map_details'))
             .fontSize(Type.secondary)
@@ -105,7 +105,7 @@ export struct LayersPage {
             .margin({ top: Space.l, bottom: Space.s })
           Row() {
             Column({ space: Space.xs }) {
-              SymbolGlyph(Icons.gridView)
+              SymbolGlyph(Icons.building)
                 .fontSize(Space.xl)
                 .fontColor([this.buildings ? AppColors.brand : AppColors.iconSecondary])
               Text($r('app.string.layers_3d_buildings'))
