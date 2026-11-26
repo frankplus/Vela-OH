@@ -22,7 +22,7 @@ export class Icons {
   static readonly forward: Resource = $r('sys.symbol.arrow_right');
   static readonly close: Resource = $r('sys.symbol.xmark');
   static readonly menu: Resource = $r('sys.symbol.line_3_horizontal');
-  static readonly more: Resource = $r('sys.symbol.more');
+  static readonly more: Resource = $r('sys.symbol.ellipsis_circle'); // three dots in a line, ringed; sys.symbol.more draws four squares
   static readonly home: Resource = $r('sys.symbol.house');
   static readonly chevronLeft: Resource = $r('sys.symbol.chevron_left');
   static readonly chevronRight: Resource = $r('sys.symbol.chevron_right');
