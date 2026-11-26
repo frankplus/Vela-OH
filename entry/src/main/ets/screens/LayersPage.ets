@@ -113,7 +113,7 @@ export struct LayersPage {
           Row() {
             Column({ space: Space.xs }) {
               SymbolGlyph(Icons.building)
-                .fontSize(Space.xl)
+                .fontSize(Space.xxl)
                 .fontColor([this.buildings ? AppColors.brand : AppColors.iconSecondary])
               Text($r('app.string.layers_3d_buildings'))
                 .fontSize(Type.caption)
