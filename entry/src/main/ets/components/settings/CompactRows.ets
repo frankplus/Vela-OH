@@ -70,7 +70,8 @@ export struct CompactListRow {
     .alignItems(VerticalAlign.Center)
     .width('100%')
     .constraintSize({ minHeight: Size.button })
-    .padding({ left: Space.l, right: Space.l, top: Space.xs, bottom: Space.xs })
+    .padding({ left: Space.l, right: Space.l, top: this.subtitle !== '' ? Space.s : Space.xs,
+      bottom: this.subtitle !== '' ? Space.s : Space.xs })
     .onClick(() => {
       this.onTap();
     })
@@ -126,7 +127,8 @@ export struct CompactToggleRow {
     .alignItems(VerticalAlign.Center)
     .width('100%')
     .constraintSize({ minHeight: Size.button })
-    .padding({ left: Space.l, right: Space.l, top: Space.xs, bottom: Space.xs })
+    .padding({ left: Space.l, right: Space.l, top: this.subtitle !== '' ? Space.s : Space.xs,
+      bottom: this.subtitle !== '' ? Space.s : Space.xs })
     .onClick(() => {
       this.onChange(!this.isOn);
     })
