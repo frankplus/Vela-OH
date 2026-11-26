@@ -94,12 +94,18 @@ export class RouteLine {
   }
 
   private segmentAt(m: number): number {
-    for (let i = 0; i + 1 < this.cum.length; i++) {
-      if (m <= this.cum[i + 1]) {
-        return i;
+    // Binary search: the first segment i whose end cum[i + 1] is at or beyond m.
+    let lo = 0;
+    let hi = Math.max(0, this.cum.length - 2);
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (m <= this.cum[mid + 1]) {
+        hi = mid;
+      } else {
+        lo = mid + 1;
       }
     }
-    return Math.max(0, this.cum.length - 2);
+    return lo;
   }
 
   /** [lat, lng] at a distance along the line. */
