@@ -2,7 +2,8 @@
 // model/nav); this screen draws the banner and the bar, and moves the follow camera.
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import type { common } from '@kit.AbilityKit';
-import { window } from '@kit.ArkUI';
+import { window, uiObserver } from '@kit.ArkUI';
+import type { Callback } from '@kit.BasicServicesKit';
 import { ConfirmDialog, Icons } from '../kit/Kit';
 import { Size, Space, Type } from '../theme/Theme';
 import { DirectionsStore } from '../model/DirectionsStore';
@@ -51,8 +52,15 @@ export struct NavigationPage {
   private pinching: boolean = false;
   private overviewTimer: number = -1;
   private listener: MapListener | null = null;
+  @Local stepsOpen: boolean = false;
+  private switchCb: Callback<uiObserver.NavDestinationSwitchInfo> | null = null;
 
   aboutToAppear(): void {
+    const cb: Callback<uiObserver.NavDestinationSwitchInfo> = (info: uiObserver.NavDestinationSwitchInfo): void => {
+      this.stepsOpen = this.pathStack.getAllPathName().includes('Steps');
+    };
+    this.switchCb = cb;
+    this.getUIContext().getUIObserver().on('navDestinationSwitch', cb);
     this.loadRoute();
     const map: VelaMap = VelaMap.shared();
     const to: Place | null = DirectionsStore.getInstance().to();
@@ -97,6 +105,11 @@ export struct NavigationPage {
 
   aboutToDisappear(): void {
     this.stopOverviewTimer();
+    const sc: Callback<uiObserver.NavDestinationSwitchInfo> | null = this.switchCb;
+    if (sc !== null) {
+      this.getUIContext().getUIObserver().off('navDestinationSwitch', sc);
+      this.switchCb = null;
+    }
     const l: MapListener | null = this.listener;
     if (l !== null) {
       VelaMap.shared().removeListener(l);
@@ -333,15 +346,19 @@ export struct NavigationPage {
             NavBanner({ state: this.nav, onHeight: (h: number) => { this.bannerH = h; } })
               .padding({ left: Space.s, right: Space.s, top: Space.xl })
           }
-          Row() {
-            Blank().hitTestBehavior(HitTestMode.Transparent)
-            this.controls()
+          if (!this.stepsOpen) {
+            Row() {
+              Blank().hitTestBehavior(HitTestMode.Transparent)
+              this.controls()
+            }
+            .width('100%')
+            .padding({ top: Space.l, right: Space.l })
+            .hitTestBehavior(HitTestMode.Transparent)
           }
-          .width('100%')
-          .padding({ top: Space.l, right: Space.l })
-          .hitTestBehavior(HitTestMode.Transparent)
           Column().layoutWeight(1).width('100%').hitTestBehavior(HitTestMode.Transparent)
-          this.bottomLeft()
+          if (!this.stepsOpen) {
+            this.bottomLeft()
+          }
           NavBottomBar({
             state: this.nav,
             onEnd: () => { this.requestEnd(); },
