@@ -1,8 +1,7 @@
 // Screen "Navigation": turn-by-turn over the one map. It shows NavController's state (the engine and the session are
 // model/nav); this screen draws the banner and the bar, and moves the follow camera.
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import type { common } from '@kit.AbilityKit';
-import { window, uiObserver } from '@kit.ArkUI';
+import { uiObserver } from '@kit.ArkUI';
 import type { Callback } from '@kit.BasicServicesKit';
 import { ConfirmDialog, Icons } from '../kit/Kit';
 import { Size, Space, Type } from '../theme/Theme';
@@ -16,7 +15,7 @@ import { NavState } from '../model/nav/NavModels';
 import { CameraState, GeoPoint, Insets, MapListener, MapPin, VelaMap } from '../map/VelaMap';
 import { NavBanner } from '../components/nav/NavBanner';
 import { NavBottomBar } from '../components/nav/NavBottomBar';
-import { NavArrival, NavArrow, NavRecenter, NavRoundButton } from '../components/nav/NavParts';
+import { NAV_ARROW_BOX, NavArrival, NavArrow, NavRecenter, NavRoundButton } from '../components/nav/NavParts';
 import {
   arrowRotation, carTopPadding, easeBearing, followTilt, followZoom, FULL_TILT, TILT_RAMP_MS, tiltRamp,
 } from '../components/nav/NavCamera';
@@ -26,7 +25,6 @@ const DOMAIN = 0x0000;
 /** The follow camera's ease between two fixes, ms. */
 const FOLLOW_MS = 900;
 const OVERVIEW_REFIT_MS = 4000;
-const ARROW_SIZE = 48;
 
 @ComponentV2
 export struct NavigationPage {
@@ -75,7 +73,6 @@ export struct NavigationPage {
     map.setPins(pins);
     map.setUserDotVisible(false);
     map.setInsets({ top: 0, bottom: 0, left: 0, right: 0 });
-    this.keepScreenOn();
     this.startMs = Date.now();
     this.bearing = this.headingUp ? this.nav.headingDeg : 0;
     this.camBearing = this.bearing;
@@ -115,21 +112,6 @@ export struct NavigationPage {
       VelaMap.shared().removeListener(l);
       this.listener = null;
     }
-    this.releaseScreen();
-  }
-
-  private releaseScreen(): void {
-    if (!SettingsStore.getInstance().get().keepScreenOn) {
-      return;
-    }
-    try {
-      const ctx: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      window.getLastWindow(ctx).then((w: window.Window) => w.setWindowKeepScreenOn(false)).catch((e: Error) => {
-        hilog.error(DOMAIN, TAG, 'keep screen off failed: %{public}s', e.message);
-      });
-    } catch (e) {
-      hilog.error(DOMAIN, TAG, 'keep screen off failed: %{public}s', (e as Error).message);
-    }
   }
 
   private loadRoute(): void {
@@ -148,22 +130,6 @@ export struct NavigationPage {
     }
     this.points = pts;
     this.cumulative = cum;
-  }
-
-  private keepScreenOn(): void {
-    const on: boolean = SettingsStore.getInstance().get().keepScreenOn;
-    hilog.info(DOMAIN, TAG, 'nav keep screen on=%{public}s', on ? 'true' : 'false');
-    if (!on) {
-      return;
-    }
-    try {
-      const ctx: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      window.getLastWindow(ctx).then((w: window.Window) => w.setWindowKeepScreenOn(true)).catch((e: Error) => {
-        hilog.error(DOMAIN, TAG, 'keep screen on failed: %{public}s', e.message);
-      });
-    } catch (e) {
-      hilog.error(DOMAIN, TAG, 'keep screen on failed: %{public}s', (e as Error).message);
-    }
   }
 
   private hasFix(): boolean {
@@ -327,7 +293,6 @@ export struct NavigationPage {
       padding: { top: 0, bottom: 0, left: 0, right: 0 }
     }, 600);
     DirectionsStore.getInstance().clear();
-    this.releaseScreen();
     this.pathStack.clear();
   }
 
@@ -372,7 +337,7 @@ export struct NavigationPage {
 
         if (this.arrowShown) {
           NavArrow()
-            .position({ x: this.arrowX - ARROW_SIZE / 2, y: this.arrowY - ARROW_SIZE / 2 })
+            .position({ x: this.arrowX - NAV_ARROW_BOX / 2, y: this.arrowY - NAV_ARROW_BOX / 2 })
             .rotate({ angle: this.arrowAngle, centerX: '50%', centerY: '50%' })
             .zIndex(5)
             .hitTestBehavior(HitTestMode.None)

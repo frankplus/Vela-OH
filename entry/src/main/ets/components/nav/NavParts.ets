@@ -4,6 +4,9 @@ import { Size, Space, Type } from '../../theme/Theme';
 import { NavState } from '../../model/nav/NavModels';
 import { SettingsStore } from '../../model/SettingsStore';
 
+/** The arrow's box, vp: the 56 vp arrowhead centred in it with room for the edge and the shadow. */
+export const NAV_ARROW_BOX: number = 80;
+
 /** A round button in the bar's colours; glyphId names the glyph itself (the mute button's state). */
 @ComponentV2
 export struct NavRoundButton {
@@ -55,19 +58,40 @@ export struct NavRecenter {
 @ComponentV2
 export struct NavArrow {
   build() {
-    Shape() {
+    // Path commands are px: built from vp with vp2px, so the arrowhead (56 vp tall) has that size on every density.
+    Stack() {
+      // The soft shadow: the same head, wider and blurred, a little lower.
       Path()
-        .width(48)
-        .height(48)
-        .commands('M 24 4 L 41 42 L 24 33 L 7 42 Z')
+        .width(NAV_ARROW_BOX)
+        .height(NAV_ARROW_BOX)
+        .commands(this.arrowCommands())
+        .fill($r('app.color.navigation_arrow_shadow'))
+        .stroke($r('app.color.navigation_arrow_shadow'))
+        .strokeWidth(6)
+        .strokeLineJoin(LineJoinStyle.Round)
+        .blur(4)
+        .offset({ x: 0, y: 2 })
+      Path()
+        .width(NAV_ARROW_BOX)
+        .height(NAV_ARROW_BOX)
+        .commands(this.arrowCommands())
         .fill($r('app.color.navigation_arrow'))
         .stroke($r('app.color.navigation_arrow_edge'))
         .strokeWidth(3)
         .strokeLineJoin(LineJoinStyle.Round)
     }
-    .width(48)
-    .height(48)
-    .viewPort({ x: 0, y: 0, width: 48, height: 48 })
+    .width(NAV_ARROW_BOX)
+    .height(NAV_ARROW_BOX)
+  }
+
+  private arrowCommands(): string {
+    const ui: UIContext = this.getUIContext();
+    const pts: number[][] = [[40, 12], [65, 68], [40, 55], [15, 68]];
+    let cmd: string = '';
+    for (let i = 0; i < pts.length; i++) {
+      cmd += `${i === 0 ? 'M' : 'L'} ${ui.vp2px(pts[i][0])} ${ui.vp2px(pts[i][1])} `;
+    }
+    return cmd + 'Z';
   }
 }
 
