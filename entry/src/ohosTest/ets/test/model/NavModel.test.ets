@@ -50,7 +50,9 @@ export default function navModelTest() {
       await first.setSimLocation(true, 38.5, -121.7);
       await first.setNavMuted(true);
       await first.setKeepScreenOn(false);
-      const fresh = AppSettings.fromJSON(JSON.parse(JSON.stringify(first.get())));
+      const second = new SettingsStore();
+      await second.init(context);
+      const fresh = second.get();
       expect(fresh.confirmEndNav).assertEqual(true);
       expect(fresh.demoSpeed).assertEqual(10);
       expect(fresh.simLocation).assertEqual(true);
