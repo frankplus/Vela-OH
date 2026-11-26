@@ -333,7 +333,7 @@ export struct SearchPage {
         onTap: () => { this.homeWork('home'); }
       })
       SearchRow({
-        symbol: Icons.bag,
+        symbol: Icons.work,
         title: $r('app.string.search_work'),
         subtitle: this.work !== null ? this.homeSubtitle(this.work) : $r('app.string.search_set_work'),
         eid: 'search_work_row',
@@ -402,7 +402,7 @@ export struct SearchPage {
           .id('search_empty_hint')
           .width('100%')
           .constraintSize({ minHeight: 24 })
-          .padding({ left: Space.l + Size.icon + Space.l, right: Space.l, top: Space.l })
+          .padding({ left: Space.l + Size.icon + Space.m, right: Space.l, top: Space.l })
           .fontSize(Type.body)
           .fontColor(AppColors.textSecondary)
       }
