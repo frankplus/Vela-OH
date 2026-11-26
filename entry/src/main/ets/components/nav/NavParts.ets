@@ -54,19 +54,20 @@ export struct NavRecenter {
 /** The car: a blue arrow with a white edge, pointing up before the overlay turns it. */
 @ComponentV2
 export struct NavArrow {
-  // The platform's navigation arrow, blue over a larger white one that makes its edge.
   build() {
-    Stack() {
-      SymbolGlyph($r('sys.symbol.location_up_fill'))
-        .fontSize(48)
-        .fontColor([$r('app.color.navigation_arrow_edge')])
-      SymbolGlyph($r('sys.symbol.location_up_fill'))
-        .fontSize(38)
-        .fontColor([$r('app.color.navigation_arrow')])
+    Shape() {
+      Path()
+        .width(48)
+        .height(48)
+        .commands('M 24 4 L 41 42 L 24 33 L 7 42 Z')
+        .fill($r('app.color.navigation_arrow'))
+        .stroke($r('app.color.navigation_arrow_edge'))
+        .strokeWidth(3)
+        .strokeLineJoin(LineJoinStyle.Round)
     }
     .width(48)
     .height(48)
-    .alignContent(Alignment.Center)
+    .viewPort({ x: 0, y: 0, width: 48, height: 48 })
   }
 }
 
