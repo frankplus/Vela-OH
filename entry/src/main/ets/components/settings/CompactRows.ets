@@ -93,13 +93,18 @@ export struct CompactToggleRow {
           .fontSize(Type.body)
           .fontColor(AppColors.textPrimary)
           .maxLines(1)
+          .minFontSize(11)
+          .maxFontSize(Type.body)
+          .heightAdaptivePolicy(TextHeightAdaptivePolicy.MAX_LINES_FIRST)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
         if (this.subtitle !== '') {
           Text(this.subtitle)
             .fontSize(Type.caption)
             .fontColor(AppColors.textSecondary)
             .maxLines(3)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
         }
       }
       .alignItems(HorizontalAlign.Start)
