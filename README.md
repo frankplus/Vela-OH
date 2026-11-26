@@ -52,10 +52,7 @@ Left out of this port:
 Known rough edges:
 
 - navigation has been driven only by the demo mode on a phone indoors. Real GPS fixes, and leaving the route with a reroute (which the demo never does, as in Vela), are covered by unit tests only;
-- the hints under the Navigation and Diagnostics switches in Settings are cut to one line;
-- the position arrow in navigation is small for a busy 3D map;
-- in Search, long place names are cut to one line while the address beside them takes two;
-- the row menus in Saved show a grid of dots instead of the usual more-options symbol, and the map-type tiles in Layers are slightly off-centre.
+- in Settings, the rows that have a hint sit close to each other.
 
 ## Build and install
 
@@ -86,6 +83,14 @@ Navigation came from a second run of the factory, which continued this repositor
 - the rough edges of the first version.
 
 Its 34 acceptance flows ran on a phone, using the demo modes in place of GPS. The tilt and the Steps list were checked on the phone with injected touches and screenshots.
+
+A third run polished what a person saw wrong on the phone:
+- the position arrow in navigation, which was drawn at a third of its size and beside the route;
+- the Settings hints, which were cut to one line;
+- the symbols for Work, for the row menus and for 3D buildings;
+- long names in Search, the tiles in Layers, and the location-off alert.
+
+It added six flows whose screenshots a model judged, ran on four emulators, and its result was checked on the phone.
 
 The commit history is the factory's own, one commit per work item and iteration.
 
