@@ -309,7 +309,7 @@ export struct PlacePage {
               }
             })
             PlaceInfoRow({
-              symbol: Icons.bag,
+              symbol: Icons.work,
               text: $r('app.string.place_set_work'),
               eid: 'place_set_work',
               brand: true,
