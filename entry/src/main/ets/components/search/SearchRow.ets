@@ -25,7 +25,7 @@ export struct SearchRow {
           .id(this.titleId)
           .fontSize(Type.body)
           .fontColor(AppColors.textPrimary)
-          .maxLines(1)
+          .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .constraintSize({ minHeight: 22 })
         if (this.subtitleId.length > 0 || `${this.subtitle}`.length > 0) {
@@ -33,7 +33,7 @@ export struct SearchRow {
             .id(this.subtitleId)
             .fontSize(Type.secondary)
             .fontColor(AppColors.textSecondary)
-            .maxLines(2)
+            .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .constraintSize({ minHeight: 20 })
         }
