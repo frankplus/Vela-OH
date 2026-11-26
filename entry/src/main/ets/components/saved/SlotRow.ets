@@ -24,7 +24,7 @@ export struct SlotRow {
   build() {
     Row({ space: Space.s }) {
       Row({ space: Space.m }) {
-        SymbolGlyph(this.isHome ? Icons.home : Icons.bag)
+        SymbolGlyph(this.isHome ? Icons.home : Icons.work)
           .fontSize(Size.icon)
           .fontColor([AppColors.brand])
         Column() {
