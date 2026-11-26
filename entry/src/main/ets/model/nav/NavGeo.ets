@@ -65,8 +65,16 @@ export class RouteLine {
     const p = this.toXY(lat, lng);
     const out = new Snap();
     let best = Number.MAX_VALUE;
-    for (let i = 0; i + 1 < this.xs.length; i++) {
-      if (this.cum[i + 1] < fromM || this.cum[i] > toM) {
+    // Only the segments inside the window: the first one found by binary search, then forward until the window's end,
+    // or until a segment lies so far past refM that its along term alone cannot beat the best score.
+    for (let i = this.segmentAt(Math.max(0, fromM)); i + 1 < this.xs.length; i++) {
+      if (this.cum[i] > toM) {
+        break;
+      }
+      if (this.cum[i] > refM && 0.02 * (this.cum[i] - refM) > best) {
+        break;
+      }
+      if (this.cum[i + 1] < fromM) {
         continue;
       }
       const dx = this.xs[i + 1] - this.xs[i];
@@ -93,7 +101,8 @@ export class RouteLine {
     return out;
   }
 
-  private segmentAt(m: number): number {
+  /** The first segment whose end lies at or beyond m. */
+  segmentAt(m: number): number {
     // Binary search: the first segment i whose end cum[i + 1] is at or beyond m.
     let lo = 0;
     let hi = Math.max(0, this.cum.length - 2);
@@ -119,9 +128,13 @@ export class RouteLine {
     if (m >= this.totalM) {
       return [this.lats[this.lats.length - 1], this.lngs[this.lngs.length - 1]];
     }
-    const i = this.segmentAt(m);
+    return this.interpolate(this.segmentAt(m), m);
+  }
+
+  /** [lat, lng] at a distance along segment i. */
+  interpolate(i: number, m: number): number[] {
     const seg = this.cum[i + 1] - this.cum[i];
-    const f = seg > 0 ? (m - this.cum[i]) / seg : 0;
+    const f = seg > 0 ? Math.max(0, Math.min(1, (m - this.cum[i]) / seg)) : 0;
     return [this.lats[i] + (this.lats[i + 1] - this.lats[i]) * f, this.lngs[i] + (this.lngs[i + 1] - this.lngs[i]) * f];
   }
 
@@ -152,5 +165,39 @@ export class RouteLine {
       marks.push(prev);
     }
     return marks;
+  }
+}
+
+/**
+ * Points along a line for distances that mostly only increase: the segment cursor moves forward, so a walk over the
+ * whole line costs one pass over its segments; a step back falls back to the binary search.
+ */
+export class LineCursor {
+  private line: RouteLine;
+  private seg: number = 0;
+
+  constructor(line: RouteLine) {
+    this.line = line;
+  }
+
+  pointAt(m: number): number[] {
+    const l = this.line;
+    const n = l.lats.length;
+    if (n === 0) {
+      return [0, 0];
+    }
+    if (n === 1 || m <= 0) {
+      return [l.lats[0], l.lngs[0]];
+    }
+    if (m >= l.totalM) {
+      return [l.lats[n - 1], l.lngs[n - 1]];
+    }
+    if (m < l.cum[this.seg]) {
+      this.seg = l.segmentAt(m);
+    }
+    while (this.seg + 2 < l.cum.length && m > l.cum[this.seg + 1]) {
+      this.seg++;
+    }
+    return l.interpolate(this.seg, m);
   }
 }

@@ -6,11 +6,11 @@ import { Route } from '../../../../main/ets/model/Route';
 import { RouteStep } from '../../../../main/ets/model/RouteStep';
 import { Res } from '../../../../main/ets/model/Support';
 import { advanceM, corridorM, farM, NavEngine } from '../../../../main/ets/model/nav/NavEngine';
-import { RouteLine } from '../../../../main/ets/model/nav/NavGeo';
+import { LineCursor, RouteLine } from '../../../../main/ets/model/nav/NavGeo';
 import { NavEvent, NavState } from '../../../../main/ets/model/nav/NavModels';
 import { etaSeconds, nearBandM, nowBandM, NavSession } from '../../../../main/ets/model/nav/NavSession';
 import { abbreviateRoad, phrase, thenShown } from '../../../../main/ets/model/nav/NavStrings';
-import { demoFixes, demoPace, demoTurnSpeed } from '../../../../main/ets/model/nav/DemoTrace';
+import { DemoTrace, demoFixes, demoPace, demoTurnSpeed } from '../../../../main/ets/model/nav/DemoTrace';
 import { sineTones, vibrationPattern } from '../../../../main/ets/model/nav/NavFeedback';
 
 const LAT = 38.5449;
@@ -290,10 +290,47 @@ export default function navEngineTest() {
         stepAt(1, 'arrive', '', 'Arrive at your destination', eastOf(50000)),
       ];
       const t0 = Date.now();
+      const trace = new DemoTrace(long, steps);
+      const first = trace.next();
+      const startTook = Date.now() - t0;
       const fixes = demoFixes(long, steps);
       const took = Date.now() - t0;
+      expect(first !== null).assertTrue();
       expect(fixes.length > 1000).assertTrue();
-      expect(took < 100).assertTrue();
+      expect(startTook < 100).assertTrue();
+      expect(took < 200).assertTrue();
+      // The session's setup and a fix at the far end stay fast too: the snap only scans its window.
+      const t1 = Date.now();
+      const session = new NavSession(new NavState(), long, steps, 'drive', true, null, (r: Route): RouteStep[] => []);
+      session.onFix(fixAt(eastOf(25), 10, 90));
+      expect(Date.now() - t1 < 100).assertTrue();
+    });
+
+    it('the_line_cursor_matches_pointAt', 0, () => {
+      const line = new RouteLine(turning().lats, turning().lngs);
+      const cursor = new LineCursor(line);
+      for (let m = 0; m <= 620; m += 7) {
+        const a = cursor.pointAt(m);
+        const b = line.pointAt(m);
+        expect(Math.abs(a[0] - b[0]) < 1e-9).assertTrue();
+        expect(Math.abs(a[1] - b[1]) < 1e-9).assertTrue();
+      }
+      const back = cursor.pointAt(100);
+      expect(Math.abs(back[1] - eastOf(100)[1]) < 1e-9).assertTrue();
+    });
+
+    it('the_lazy_trace_gives_the_same_fixes', 0, () => {
+      const all = demoFixes(turning(), turningSteps());
+      const trace = new DemoTrace(turning(), turningSteps());
+      for (let i = 0; i < all.length; i++) {
+        const f = trace.next();
+        expect(f !== null).assertTrue();
+        if (f !== null) {
+          expect(f.timeMs).assertEqual(all[i].timeMs);
+          expect(f.speedMps).assertEqual(all[i].speedMps);
+        }
+      }
+      expect(trace.next() === null).assertTrue();
     });
 
     it('the_feedback_waveforms', 0, () => {

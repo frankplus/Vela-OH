@@ -9,7 +9,7 @@ import { Route } from '../Route';
 import { RouteStep } from '../RouteStep';
 import { SettingsStore } from '../SettingsStore';
 import { distanceM, sleep } from '../Support';
-import { DemoDriver, demoFixes } from './DemoTrace';
+import { DemoDriver, DemoTrace } from './DemoTrace';
 import { NavFeedback } from './NavFeedback';
 import { NavEvent, NavState } from './NavModels';
 import { NavSession } from './NavSession';
@@ -117,7 +117,7 @@ export class NavController {
     LocationSource.getInstance().addListener(listener);
     this.keepScreenOn(ctx, settings.keepScreenOn);
     if (demo) {
-      this.driver.start(demoFixes(route, steps), settings.demoSpeed, (): void => {
+      this.driver.start(new DemoTrace(route, steps), settings.demoSpeed, (): void => {
         this.driver.stop();
       });
     }
