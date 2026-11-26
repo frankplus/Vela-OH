@@ -279,6 +279,23 @@ export default function navEngineTest() {
       expect(nearCorner <= 8).assertTrue();
     });
 
+    it('a_50_km_demo_trace_is_built_fast', 0, () => {
+      const pts: number[][] = [];
+      for (let i = 0; i <= 5000; i++) {
+        pts.push(eastOf(i * 10, (i % 2) * 3));
+      }
+      const long = routeOf(pts, 3600);
+      const steps: RouteStep[] = [
+        stepAt(0, 'depart', '', 'Head out on 1st Street', eastOf(0)),
+        stepAt(1, 'arrive', '', 'Arrive at your destination', eastOf(50000)),
+      ];
+      const t0 = Date.now();
+      const fixes = demoFixes(long, steps);
+      const took = Date.now() - t0;
+      expect(fixes.length > 1000).assertTrue();
+      expect(took < 100).assertTrue();
+    });
+
     it('the_feedback_waveforms', 0, () => {
       expect(sineTones([880, 1319], [110, 160]).length).assertEqual(11907);
       expect(vibrationPattern('now', 'left').join(',')).assertEqual('0,240,160,240');
