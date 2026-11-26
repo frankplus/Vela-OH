@@ -14,7 +14,8 @@ import { Place } from '../model/Place';
 import { SettingsStore } from '../model/SettingsStore';
 import { SearchStore } from '../model/SearchStore';
 import { HomeShown } from '../common/BackBridge';
-import { CategoryChip, RoundMapButton, ScaleBarView } from '../components/map/MapParts';
+import { RoundMapButton, ScaleBarView } from '../components/map/MapParts';
+import { MapTopControls } from '../components/map/MapTopControls';
 
 const TAG = 'MapPage';
 const METRIC_STEPS: number[] = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000,
@@ -292,99 +293,16 @@ export struct MapPage {
 
       Stack({ alignContent: Alignment.TopStart }) {
       if (!this.panelOpen) {
-      Column({ space: Space.s }) {
-        Row() {
-          Row({ space: Space.m }) {
-            SymbolGlyph(Icons.search)
-              .fontSize(Size.icon)
-              .fontColor([AppColors.iconSecondary])
-            Text($r('app.string.map_search_hint'))
-              .fontSize(Type.body)
-              .fontColor(AppColors.textSecondary)
-              .layoutWeight(1)
-          }
-          .id('search_bar')
-          .layoutWeight(1)
-          .height(Size.button)
-          .padding({ left: Space.l })
-          .onClick(() => { this.pathStack.pushPathByName('Search', ''); })
-
-          Row() {
-            SymbolGlyph(Icons.bookmark).fontSize(Size.icon).fontColor([AppColors.icon])
-          }
-          .id('saved_button')
-          .width(Size.tap)
-          .height(Size.tap)
-          .justifyContent(FlexAlign.Center)
-          .accessibilityText($r('app.string.map_saved_places'))
-          .onClick(() => { this.pathStack.pushPathByName('Saved', ''); })
-
-          Row() {
-            SymbolGlyph(Icons.settings).fontSize(Size.icon).fontColor([AppColors.icon])
-          }
-          .id('settings_button')
-          .width(Size.tap)
-          .height(Size.tap)
-          .justifyContent(FlexAlign.Center)
-          .accessibilityText($r('app.string.map_settings'))
-          .onClick(() => { this.pathStack.pushPathByName('Settings', ''); })
-        }
-        .width(`calc(100% - ${Space.m * 2}vp)`)
-        .height(Size.button)
-        .margin({ left: Space.m })
-        .padding({ right: Space.s })
-        .borderRadius(Radius.pill)
-        .backgroundColor($r('app.color.map_overlay_surface'))
-        .shadow({ radius: 8, color: AppColors.divider, offsetY: 2 })
-
-        if (this.settings.categoryChips !== 'hidden') {
-          Scroll() {
-            Row({ space: Space.s }) {
-              ForEach(this.search.chipKinds(), (kind: string) => {
-                CategoryChip({
-                  kind: kind,
-                  label: this.search.categoryLabel(kind),
-                  onTap: () => {
-                    this.search.setCategory(kind);
-                    this.pathStack.pushPathByName('Results', '');
-                  }
-                })
-              }, (kind: string) => kind)
-            }
-            .padding({ top: Space.xs, bottom: Space.s, left: Space.m })
-          }
-          .scrollable(ScrollDirection.Horizontal)
-          .scrollBar(BarState.Off)
-          .align(Alignment.Start)
-          .width('100%')
-        }
-
-        Row() {
-          Blank()
-          Column({ space: Space.s }) {
-            RoundMapButton({
-              symbol: $r('sys.symbol.rectangle_on_square'),
-              label: $r('app.string.map_layers'),
-              eid: 'layers_button',
-              onTap: () => { this.pathStack.pushPathByName('Layers', ''); }
-            })
-            if (this.bearing !== 0 || this.tilt > 0) {
-              RoundMapButton({
-                symbol: $r('sys.symbol.compass'),
-                label: $r('app.string.map_compass'),
-                eid: 'compass',
-                onTap: () => { this.velaMap.resetNorth(); }
-              })
-            }
-          }
-        }
-        .width('100%')
-        .padding({ left: Space.m, right: Space.m })
-        .hitTestBehavior(HitTestMode.Transparent)
-      }
-      .width('100%')
-      .padding({ top: Space.xxl + Space.m })
-      .hitTestBehavior(HitTestMode.Transparent)
+      MapTopControls({
+        chipsHidden: this.settings.categoryChips === 'hidden',
+        compassShown: this.bearing !== 0 || this.tilt > 0,
+        onOpen: (name: string) => { this.pathStack.pushPathByName(name, ''); },
+        onChip: (kind: string) => {
+          this.search.setCategory(kind);
+          this.pathStack.pushPathByName('Results', '');
+        },
+        onCompass: () => { this.velaMap.resetNorth(); }
+      })
       }
 
       Column() {
