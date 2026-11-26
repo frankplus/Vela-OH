@@ -3,6 +3,8 @@
 import { AppColors, Radius, Size, Space, Type } from '../theme/Theme';
 import { ContentDialog, IconButton, Icons, SecondaryButton, TextButton, ToggleRow } from '../kit/Kit';
 import { FromToCard } from '../components/directions/FromToCard';
+import { ModeTab } from '../components/directions/ModeTab';
+import { RouteRows } from '../components/directions/RouteRows';
 import { DirectionsStore } from '../model/DirectionsStore';
 import { SearchStore } from '../model/SearchStore';
 import { SettingsStore } from '../model/SettingsStore';
@@ -107,7 +109,33 @@ export struct DirectionsPage {
     }
     if (mine === this.token) {
       this.loading = false;
+      this.loadOthers(mine);
     }
+  }
+
+  // The other two modes are fetched in the background for their tab times; routes and camera stay as they are.
+  private loadOthers(mine: number): void {
+    for (const m of MODES) {
+      if (m === this.mode || this.dirs.cached(m).length > 0) {
+        continue;
+      }
+      this.dirs.fetch(m).then(() => {
+        if (mine === this.token) {
+          this.refreshTimes();
+        }
+      }).catch((e: Error) => {
+        hilog.error(0x0001, 'VelaRoute', 'background route failed: %{public}s', e.message);
+      });
+    }
+  }
+
+  private refreshTimes(): void {
+    const next: string[] = [];
+    for (const m of MODES) {
+      const d: number = this.dirs.modeDuration(m);
+      next.push(d >= 0 ? this.durText(d) : '');
+    }
+    this.times = next;
   }
 
   private sync(): void {
@@ -291,32 +319,6 @@ export struct DirectionsPage {
   }
 
   @Builder
-  modeTab(id: string, timeId: string, idx: number, m: string) {
-    Column() {
-      Row({ space: Space.xs }) {
-        SymbolGlyph(m === 'drive' ? Icons.car : (m === 'walk' ? Icons.person : $r('sys.symbol.bicycle')))
-          .fontSize(Size.icon)
-          .fontColor([this.mode === m ? AppColors.brand : AppColors.iconSecondary])
-        Text(this.times[idx].length > 0 ? this.times[idx] : $r('app.string.directions_dash'))
-          .id(timeId)
-          .fontSize(Type.secondary)
-          .fontColor(this.mode === m ? AppColors.brand : AppColors.textSecondary)
-          .constraintSize({ minWidth: Size.icon, minHeight: Space.l })
-          .textAlign(TextAlign.Center)
-      }
-      .height(Size.button)
-      .justifyContent(FlexAlign.Center)
-      Column().width('100%').height(3).backgroundColor(this.mode === m ? AppColors.brand : Color.Transparent)
-    }
-    .id(id)
-    .layoutWeight(1)
-    .accessibilityGroup(true)
-    .accessibilityText(this.tabDescription(m, idx))
-    .accessibilityDescription(this.tabDescription(m, idx))
-    .onClick(() => { this.chooseMode(m); })
-  }
-
-  @Builder
   panelHeader() {
     Row({ space: Space.s }) {
       Text(this.modeLabel())
@@ -383,34 +385,17 @@ export struct DirectionsPage {
         .constraintSize({ minHeight: 24 })
         .fontSize(Type.secondary)
         .fontColor(AppColors.textSecondary)
-      Scroll() {
-        Column() {
-          ForEach(this.routes, (r: Route, i: number) => {
-            Row({ space: Space.m }) {
-              Text(this.routeTime(r)).fontSize(Type.body)
-                .fontColor(i === this.selIdx ? AppColors.brand : AppColors.textPrimary)
-              Text(this.settings.formatDistance(r.distanceM)).fontSize(Type.secondary)
-                .fontColor(AppColors.textSecondary)
-              Text($r('app.string.directions_via', r.via)).layoutWeight(1).fontSize(Type.secondary)
-                .fontColor(AppColors.textSecondary).maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-            }
-            .id(`route_row_${i}`)
-            .width('100%')
-            .height(Size.row)
-            .backgroundColor(i === this.selIdx ? AppColors.brandSoft : Color.Transparent)
-            .borderRadius(Radius.s)
-            .padding({ left: Space.s, right: Space.s })
-            .onClick(() => {
-              this.dirs.select(i);
-              this.selIdx = this.dirs.selectedIndex();
-              this.drawMap();
-            })
-          }, (r: Route, i: number) => `${i}_${r.id}_${i === this.selIdx}`)
+      RouteRows({
+        routes: this.routes,
+        selIdx: this.selIdx,
+        times: this.routes.map((r: Route): string => this.routeTime(r)),
+        distances: this.routes.map((r: Route): string => this.settings.formatDistance(r.distanceM)),
+        onSelect: (i: number) => {
+          this.dirs.select(i);
+          this.selIdx = this.dirs.selectedIndex();
+          this.drawMap();
         }
-      }
-      .align(Alignment.Top)
-      .constraintSize({ maxHeight: Size.row * 3 })
+      })
       Row({ space: Space.s }) {
         Button({ type: ButtonType.Capsule }) {
           Row({ space: Space.xs }) {
@@ -440,9 +425,17 @@ export struct DirectionsPage {
     Column({ space: Space.s }) {
       this.panelHeader()
       Row() {
-        this.modeTab('mode_drive', 'mode_drive_time', 0, 'drive')
-        this.modeTab('mode_walk', 'mode_walk_time', 1, 'walk')
-        this.modeTab('mode_bike', 'mode_bike_time', 2, 'bike')
+        ForEach(MODES, (m: string, idx: number) => {
+          ModeTab({
+            eid: `mode_${m}`,
+            timeId: `mode_${m}_time`,
+            mode: m,
+            selected: this.mode === m,
+            time: this.times[idx],
+            description: this.tabDescription(m, idx),
+            onTap: () => { this.chooseMode(m); }
+          })
+        }, (m: string, idx: number) => `${idx}_${m}`)
       }
       .width('100%')
       this.routeBody()
