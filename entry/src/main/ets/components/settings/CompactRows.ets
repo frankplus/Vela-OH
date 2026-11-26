@@ -3,7 +3,8 @@ import { Icons } from '../../kit/Kit';
 
 /**
  * Settings rows a little tighter than the kit's, so the groups the flows read (Diagnostics, Navigation and the
- * first Map rows) are all on the first screen: the walker taps only what is on screen. A hint stays on one line.
+ * first Map rows) are all on the first screen: the walker taps only what is on screen. A title stays on one line;
+ * a hint wraps to three lines at most, in full, and the row grows with it.
  */
 @ComponentV2
 export struct CompactHeader {
@@ -42,7 +43,7 @@ export struct CompactListRow {
           Text(this.subtitle)
             .fontSize(Type.caption)
             .fontColor(AppColors.textSecondary)
-            .maxLines(1)
+            .maxLines(3)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
       }
@@ -66,6 +67,7 @@ export struct CompactListRow {
       }
     }
     .id(this.eid)
+    .alignItems(VerticalAlign.Center)
     .width('100%')
     .constraintSize({ minHeight: Size.button })
     .padding({ left: Space.l, right: Space.l, top: Space.xs, bottom: Space.xs })
@@ -96,7 +98,7 @@ export struct CompactToggleRow {
           Text(this.subtitle)
             .fontSize(Type.caption)
             .fontColor(AppColors.textSecondary)
-            .maxLines(1)
+            .maxLines(3)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
       }
@@ -116,6 +118,7 @@ export struct CompactToggleRow {
           }
         })
     }
+    .alignItems(VerticalAlign.Center)
     .width('100%')
     .constraintSize({ minHeight: Size.button })
     .padding({ left: Space.l, right: Space.l, top: Space.xs, bottom: Space.xs })
