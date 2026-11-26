@@ -4,7 +4,7 @@ import { common } from '@kit.AbilityKit';
 import { uiObserver } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppColors, Radius, Size, Space, Type } from '../theme/Theme';
-import { ConfirmDialog, Icons } from '../kit/Kit';
+import { Icons } from '../kit/Kit';
 import { MapView } from '../map/MapView';
 import { CameraState, GeoPoint, MapFeature, MapListener, MapTap, VelaMap } from '../map/VelaMap';
 import { Fix, LocationSource } from '../model/location/LocationSource';
@@ -39,7 +39,6 @@ export struct MapPage {
   private search: SearchStore = SearchStore.getInstance();
   private velaMap: VelaMap = VelaMap.shared();
   @Local panelOpen: boolean = false;
-  @Local locationOff: boolean = false;
   private navOpen: boolean = false;
   private staleTimer: number = -1;
   private following: boolean = false;
@@ -277,7 +276,11 @@ export struct MapPage {
     if (!this.settings.simLocation && !this.locSource.hasPermission()) {
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
       if (!(await this.locSource.requestPermission(ctx))) {
-        this.locationOff = true;
+        this.getUIContext().showAlertDialog({
+          message: $r('app.string.map_location_off'),
+          autoCancel: true,
+          confirm: { value: $r('app.string.map_alert_ok'), action: () => {} }
+        });
         return;
       }
     }
@@ -343,14 +346,6 @@ export struct MapPage {
       .height('100%')
       .justifyContent(FlexAlign.End)
       .hitTestBehavior(HitTestMode.Transparent)
-
-      ConfirmDialog({
-        shown: this.locationOff,
-        title: $r('app.string.map_location_off'),
-        showCancel: false,
-        onConfirm: () => { this.locationOff = false; },
-        onCancel: () => { this.locationOff = false; }
-      })
       }
       .width('100%')
       .height('100%')

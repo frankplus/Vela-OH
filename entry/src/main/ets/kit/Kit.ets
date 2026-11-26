@@ -22,7 +22,7 @@ export class Icons {
   static readonly forward: Resource = $r('sys.symbol.arrow_right');
   static readonly close: Resource = $r('sys.symbol.xmark');
   static readonly menu: Resource = $r('sys.symbol.line_3_horizontal');
-  static readonly more: Resource = $r('sys.symbol.dot_grid_2x2');
+  static readonly more: Resource = $r('sys.symbol.more');
   static readonly home: Resource = $r('sys.symbol.house');
   static readonly chevronLeft: Resource = $r('sys.symbol.chevron_left');
   static readonly chevronRight: Resource = $r('sys.symbol.chevron_right');
@@ -132,6 +132,8 @@ export class Icons {
   static readonly card: Resource = $r('sys.symbol.creditcard');
   static readonly wallet: Resource = $r('sys.symbol.wallet');
   static readonly bag: Resource = $r('sys.symbol.bag');
+  static readonly work: Resource = $r('sys.symbol.briefcase');
+  static readonly building: Resource = $r('sys.symbol.building');
   static readonly gift: Resource = $r('sys.symbol.gift');
   static readonly car: Resource = $r('sys.symbol.car');
   static readonly food: Resource = $r('sys.symbol.fork_knife');
