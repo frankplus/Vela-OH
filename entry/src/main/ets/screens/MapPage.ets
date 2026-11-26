@@ -31,6 +31,7 @@ export struct MapPage {
   @Local settings: AppSettings = SettingsStore.getInstance().get();
   @Local systemDark: boolean = false;
   @Local bearing: number = 0;
+  @Local tilt: number = 0;
   @Local scaleLabel: ResourceStr = '';
   @Local scaleWidth: number = 60;
   private store: SettingsStore = SettingsStore.getInstance();
@@ -182,6 +183,7 @@ export struct MapPage {
 
   private onIdle(camera: CameraState): void {
     this.bearing = camera.bearing;
+    this.tilt = camera.pitch;
     this.updateScale();
     this.store.saveCamera(camera.lat, camera.lng, camera.zoom).catch((e: Error) => {
       hilog.warn(0x0000, TAG, 'camera not saved: %{public}s', e.message);
@@ -366,7 +368,7 @@ export struct MapPage {
               eid: 'layers_button',
               onTap: () => { this.pathStack.pushPathByName('Layers', ''); }
             })
-            if (this.bearing !== 0) {
+            if (this.bearing !== 0 || this.tilt > 0) {
               RoundMapButton({
                 symbol: $r('sys.symbol.compass'),
                 label: $r('app.string.map_compass'),
