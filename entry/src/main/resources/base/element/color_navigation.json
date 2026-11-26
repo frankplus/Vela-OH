@@ -8,6 +8,7 @@
     { "name": "navigation_end_ring", "value": "#D93025" },
     { "name": "navigation_arrow", "value": "#4285F4" },
     { "name": "navigation_arrow_edge", "value": "#FFFFFF" },
+    { "name": "navigation_arrow_shadow", "value": "#66000000" },
     { "name": "navigation_pill", "value": "#FFFFFF" },
     { "name": "navigation_pill_ink", "value": "#00654F" }
   ]
