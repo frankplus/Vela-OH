@@ -1,4 +1,4 @@
-import { AppColors, Radius, Size, Space, Type } from '../../theme/Theme';
+import { AppColors, Radius, Space, Type } from '../../theme/Theme';
 
 // One map type: a rounded swatch of the look's land, road and water, its name under it, ringed when chosen.
 @ComponentV2
@@ -15,22 +15,22 @@ export struct LookTile {
     Column({ space: Space.xs }) {
       Stack({ alignContent: Alignment.TopStart }) {
         Column()
-          .width(Size.row)
-          .height(Size.row)
+          .width('100%')
+          .height('100%')
           .backgroundColor(this.land)
         Column()
-          .width(Size.row)
-          .height(Space.l)
-          .margin({ top: Space.xl + Space.s })
+          .width('100%')
+          .height('28%')
+          .margin({ top: '62%' })
           .backgroundColor(this.water)
         Column()
-          .width(Size.row)
+          .width('100%')
           .height(Space.s)
-          .margin({ top: Space.l })
+          .margin({ top: '28%' })
           .backgroundColor(this.road)
       }
-      .width(Size.row)
-      .height(Size.row)
+      .width('100%')
+      .aspectRatio(1)
       .clip(true)
       .borderRadius(Radius.m)
 
@@ -38,7 +38,9 @@ export struct LookTile {
         .fontSize(Type.caption)
         .fontColor(this.chosen ? AppColors.brand : AppColors.textPrimary)
         .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
+    .layoutWeight(1)
     .padding(Space.xs)
     .borderWidth(Space.xs / 2)
     .borderColor(this.chosen ? AppColors.brand : Color.Transparent)
