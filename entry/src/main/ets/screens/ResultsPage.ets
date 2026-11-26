@@ -6,6 +6,7 @@ import { SettingsStore } from '../model/SettingsStore';
 import { Place } from '../model/Place';
 import { VelaMap, MapPin, MapTap, CameraState, MapListener, GeoPoint } from '../map/VelaMap';
 import { ResultCard } from '../components/results/ResultCard';
+import { ResultsLoading, ResultsFailed, ResultsEmpty } from '../components/results/ResultsStates';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { uiObserver } from '@kit.ArkUI';
 
@@ -215,7 +216,7 @@ export struct ResultsPage {
       Stack({ alignContent: Alignment.BottomEnd }) {
         Column() {
           Column() {
-            if (this.showArea || (!this.loading && !this.failed && !this.zoomedOut && this.places.length === 0)) {
+            if (this.showArea || (!this.loading && !this.failed && this.places.length === 0)) {
               Button($r('app.string.results_search_this_area'))
                 .id('search_this_area')
                 .fontSize(Type.body)
@@ -251,48 +252,11 @@ export struct ResultsPage {
             .width('100%')
             .padding({ left: Space.l, right: Space.s, top: Space.s })
             if (this.loading) {
-              Row({ space: Space.m }) {
-                LoadingProgress().id('results_loading').width(Size.icon).height(Size.icon).color(AppColors.brand)
-                Text($r('app.string.results_loading_label')).fontSize(Type.body).fontColor(AppColors.textSecondary)
-              }
-              .padding(Space.l)
+              ResultsLoading()
             } else if (this.failed) {
-              Column({ space: Space.s }) {
-                Text($r('app.string.results_error_text'))
-                  .id('results_error')
-                  .fontSize(Type.body)
-                  .fontColor(AppColors.textPrimary)
-                  .width('100%')
-                  .constraintSize({ minHeight: 24 })
-                TextButton({
-                  label: $r('app.string.results_retry_label'), eid: 'results_retry',
-                  onTap: () => { this.load(true); }
-                })
-              }
-              .alignItems(HorizontalAlign.Start)
-              .padding(Space.l)
-              .width('100%')
+              ResultsFailed({ onRetry: () => { this.load(true); } })
             } else if (this.places.length === 0) {
-              Column({ space: Space.s }) {
-                SymbolGlyph(Icons.search)
-                  .fontSize(Size.icon)
-                  .fontColor([AppColors.textSecondary])
-                Text($r('app.string.results_empty_text', this.queryText))
-                  .id('results_empty')
-                  .fontSize(Type.subtitle)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(AppColors.textPrimary)
-                  .textAlign(TextAlign.Center)
-                  .width('100%')
-                  .constraintSize({ minHeight: 24 })
-                Text(this.zoomedOut ? $r('app.string.results_zoom_hint') : $r('app.string.results_empty_hint'))
-                  .fontSize(Type.body)
-                  .fontColor(AppColors.textSecondary)
-                  .textAlign(TextAlign.Center)
-                  .width('100%')
-              }
-              .width('100%')
-              .padding({ left: Space.l, right: Space.l, top: Space.m, bottom: Space.xl })
+              ResultsEmpty({ queryText: this.queryText, zoomedOut: this.zoomedOut })
             } else {
               List({ space: Space.s }) {
                 Repeat<Place>(this.places)
