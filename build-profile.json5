@@ -3,7 +3,6 @@
     "products": [
       {
         "name": "default",
-        "signingConfig": "default",
         "compileSdkVersion": 23,
         "compatibleSdkVersion": 23,
         "runtimeOS": "OpenHarmony"
@@ -15,20 +14,6 @@
       },
       {
         "name": "release"
-      }
-    ],
-    "signingConfigs": [
-      {
-        "name": "default",
-        "material": {
-          "certpath": "./signatures/OpenHarmonyProfileRelease.pem",
-          "storePassword": "00000016f53094b0da99982d234e51327907361f17197d76e8ff535510c070540571be98db2b",
-          "keyAlias": "openharmony application profile release",
-          "keyPassword": "000000168514181a2f0b2ec87fcdb58ab87949ebb1aef0b9a6b4dcdcb5d6945f895cfb26589e",
-          "profile": "./signatures/app1-profile.p7b",
-          "signAlg": "SHA256withECDSA",
-          "storeFile": "./signatures/OpenHarmony.p12"
-        }
       }
     ]
   },

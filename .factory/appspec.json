@@ -1,6 +1,6 @@
 {
   "name": "VelaMaps",
-  "bundle": "app.vela.ohos",
+  "bundle": "com.oniro.factory.vela",
   "label": "Vela Maps",
   "summary": "Vela Maps for OpenHarmony, continued in place from Vela-OH (built by vela-a-2 and vela-b-1). This job adds no feature: it fixes what a person sees wrong on a 360 x 800 vp phone. (1) Navigation: the position arrow is drawn at a third of its size in the corner of its box (Path commands are px), so it is tiny and off the route; it becomes a 56 vp arrow with a white edge and a shadow, centred on the car's snapped position and turning about its centre; and the page's duplicate keep-screen-on is removed, leaving it to NavController. (2) Settings: the hints under the switches wrap to up to three lines instead of being cut. (3) Work shows a briefcase and the row menus three dots, through two Kit symbols, in Saved, Search and Place. (4) Search: suggestion names take two lines and addresses one; the empty hint aligns with the Home and Work texts. (5) Layers: the five tiles fit evenly inside the panel's padding, the title takes the panel title style, the 3D buildings tile shows a building. (6) Map: location refused shows the system alert with a message and OK, as Directions does. The 11 screens, 19 routes and 34 F-points of the app as it stands stay and keep passing; six model-judged F-points check the looks.",
   "design": {

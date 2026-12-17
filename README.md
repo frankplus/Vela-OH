@@ -59,6 +59,7 @@ Known rough edges:
 You need the OpenHarmony SDK (API 23), the OpenHarmony command-line tools, and the [`oniro-app`](https://www.npmjs.com/package/@oniroproject/oniro-app) CLI. The device needs network.
 
 ```sh
+oniro-app sign           # writes development signing configs (from the SDK's public development key) into build-profile.json5
 oniro-app build          # installs the ohpm packages, then builds a signed HAP under entry/build/default/outputs/default/
 oniro-app app install    # installs it on the connected device or emulator
 oniro-app app launch
@@ -66,9 +67,19 @@ oniro-app app launch
 
 The map engine comes from ohpm: [`@maplibre/native-ffi`](https://github.com/maplibre/maplibre-native-ffi) and its OpenGL ES backend `@maplibre/native-ffi-opengl`, 0.202611.0. Their native libraries are built for arm64 and x86_64. The app has no native code of its own.
 
-`signatures/` holds development signing material made from the OpenHarmony SDK's public development key (`toolchains/lib/OpenHarmony.p12`), so a clone builds a signed HAP as it is. It is for development only; sign a release with your own keys (`oniro-app sign`).
+The repository holds no signing material: `oniro-app sign` makes it under `signatures/`, which is git-ignored, and adds the `signingConfigs` to `build-profile.json5` (leave that change out of commits).
 
 The unit tests are under `entry/src/ohosTest`. They cover the route, search and address parsers, the units and times, the stores, the navigation engine (progress, steps, leaving the route, arrival, the arrival time), the demo drive's pace, the alerts and the tilt gesture.
+
+## Releasing
+
+Releases go to the [Oniro App Store](https://store.iparo.app) from GitHub Actions ([`.github/workflows/oniro-store.yml`](.github/workflows/oniro-store.yml)). The shared [`oniro-app-store-actions`](https://github.com/eclipse-oniro4openharmony/oniro-app-store-actions) workflow builds the app from the tagged commit with the public OpenHarmony SDK, attaches it to a GitHub release and registers it with the store, which marks it *Built from source*. No secrets are stored in the repository.
+
+1. Raise `versionCode` (and `versionName`) in `AppScope/app.json5`; the store accepts only a higher `versionCode` than the last published one.
+2. Commit and push to `main`.
+3. Tag and push: `git tag v1.0.1 && git push origin v1.0.1`.
+
+CI signs with the SDK's development key. The first release creates the store listing, owned by the GitHub account that pushed the tag, which must have signed in to the store once. The bundle name is `com.oniro.factory.vela`.
 
 ## How it was made
 
